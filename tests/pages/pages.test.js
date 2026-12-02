@@ -68,6 +68,13 @@ describe('characters page (src/pages/characters/main.js)', () => {
     expect(encounter).toBeGreaterThan(gender)
   })
 
+  it('keeps personality buttons on the shared filter chip style', () => {
+    const html = readFileSync(resolve(process.cwd(), 'src/pages/characters/index.html'), 'utf8')
+    expect(html).toContain('<span v-for="f in group.options" :key="f"')
+    expect(html).toContain('class="filter-chip"')
+    expect(html).not.toContain('personality-chip')
+  })
+
   it('exposes all characters and filters them by weapon', () => {
     const wrapper = mountOptions(charactersPage.appOptions)
     expect(wrapper.vm.allData).toHaveLength(sampleCharacters.length)

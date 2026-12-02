@@ -64,10 +64,13 @@
             
         </div>
         <div v-show="showPersonality" class="filter-collapse-content">
-          <div class="filter-group">
-            <span v-for="f in personalityOptions" :key="f"
-              class="filter-chip" :class="{ active: filterPersonality.includes(f) }"
-              @click="toggleFilter('filterPersonality', f)">{{ f }}</span>
+          <div class="personality-groups">
+            <div v-for="group in personalityGroups" :key="group.key"
+              class="personality-group" :aria-label="group.label">
+              <span v-for="f in group.options" :key="f"
+                class="filter-chip" :class="{ active: filterPersonality.includes(f) }"
+                @click="toggleFilter('filterPersonality', f)">{{ f }}</span>
+            </div>
           </div>
         </div>
       </div>

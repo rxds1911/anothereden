@@ -5,6 +5,7 @@ import {
   lightShadowOptions,
   genderOptions,
   personalityOptions,
+  personalityGroups,
   encounterTypes,
   taskCategories,
   weaponTypes,
@@ -91,5 +92,19 @@ describe('config option lists', () => {
     expect(bookTypes).toContain('主线剧情第1部')
     expect(taskCategories).toContain('主线第1部')
     expect(listPageSize).toBe(12)
+  })
+
+  it('groups all 94 personalities without duplicates', () => {
+    expect(personalityGroups).toHaveLength(8)
+    for (const group of personalityGroups) {
+      expect(group.key).not.toBe('')
+      expect(group.label).not.toBe('')
+      expect(group.options.length).toBeGreaterThan(0)
+    }
+
+    const flattened = personalityGroups.flatMap((group) => group.options)
+    expect(flattened).toEqual(personalityOptions)
+    expect(flattened).toHaveLength(94)
+    expect(new Set(flattened).size).toBe(94)
   })
 })
