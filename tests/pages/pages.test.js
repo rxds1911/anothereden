@@ -58,6 +58,16 @@ describe('home page (src/main.js)', () => {
 })
 
 describe('characters page (src/pages/characters/main.js)', () => {
+  it('places gender between light-shadow and encounter-method filters', () => {
+    const html = readFileSync(resolve(process.cwd(), 'src/pages/characters/index.html'), 'utf8')
+    const lightShadow = html.indexOf('<span class="filter-label">天冥</span>')
+    const gender = html.indexOf('<span class="filter-label">性别</span>')
+    const encounter = html.indexOf('<span class="filter-label">相遇方式</span>')
+    expect(lightShadow).toBeGreaterThan(-1)
+    expect(gender).toBeGreaterThan(lightShadow)
+    expect(encounter).toBeGreaterThan(gender)
+  })
+
   it('exposes all characters and filters them by weapon', () => {
     const wrapper = mountOptions(charactersPage.appOptions)
     expect(wrapper.vm.allData).toHaveLength(sampleCharacters.length)
@@ -83,6 +93,20 @@ describe('characters page (src/pages/characters/main.js)', () => {
 
     wrapper.vm.filterEncounterType = ['梦见']
     expect(wrapper.vm.filteredData.map((c) => c.id)).toEqual(['qian', 'aimi', 'lika', 'saiwen'])
+  })
+
+  it('filters characters by gender', () => {
+    const wrapper = mountOptions(charactersPage.appOptions)
+    expect(wrapper.vm.genderOptions).toEqual(['男性', '女性', '不明'])
+
+    wrapper.vm.filterGender = ['男性']
+    expect(wrapper.vm.filteredData.map((c) => c.id)).toEqual(['alde', 'saiwen'])
+
+    wrapper.vm.filterGender = ['女性']
+    expect(wrapper.vm.filteredData.map((c) => c.id)).toEqual(['qian', 'aimi', 'lika'])
+
+    wrapper.vm.filterGender = ['不明']
+    expect(wrapper.vm.filteredData).toEqual([])
   })
 
   it('tracks whether any filter or query is active', () => {
@@ -113,6 +137,7 @@ describe('characters page (src/pages/characters/main.js)', () => {
     wrapper.vm.filterForm = ['AS']
     wrapper.vm.filterPersonality = ['龙']
     wrapper.vm.filterLightShadow = ['天']
+    wrapper.vm.filterGender = ['女性']
     wrapper.vm.filterEncounterType = ['梦见']
     wrapper.vm.searchQuery = '阿尔德'
 
@@ -122,6 +147,7 @@ describe('characters page (src/pages/characters/main.js)', () => {
     expect(wrapper.vm.filterForm).toEqual([])
     expect(wrapper.vm.filterPersonality).toEqual([])
     expect(wrapper.vm.filterLightShadow).toEqual([])
+    expect(wrapper.vm.filterGender).toEqual([])
     expect(wrapper.vm.filterEncounterType).toEqual([])
     expect(wrapper.vm.searchQuery).toBe('')
     expect(wrapper.vm.filteredData).toHaveLength(sampleCharacters.length)

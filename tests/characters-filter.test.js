@@ -10,6 +10,7 @@ const characters = [
     weapon: '刀',
     form: 'NS',
     lightShadow: '天',
+    gender: '男性',
     encounterType: '剧情',
     personality: ['主人公', '天之指引'],
     description: '从异世界被召唤而来的少年',
@@ -23,6 +24,7 @@ const characters = [
     weapon: '剑',
     form: 'AS',
     lightShadow: '冥',
+    gender: '女性',
     encounterType: '梦见',
     personality: ['龙'],
     description: '来自水之都市的女剑士',
@@ -36,6 +38,7 @@ const characters = [
     weapon: '弓',
     form: 'NS',
     lightShadow: '天',
+    gender: '不明',
     encounterType: '梦见',
     personality: ['龙', '法外之人'],
     description: '风之森的精灵族少女',
@@ -71,6 +74,15 @@ describe('filterCharacters', () => {
   it('filters by lightShadow', () => {
     const result = filterCharacters(characters, { lightShadow: ['天'] })
     expect(result.map((c) => c.id).sort()).toEqual(['alde', 'kikyo'])
+  })
+
+  it('filters by gender', () => {
+    expect(filterCharacters(characters, { gender: ['男性'] }).map((c) => c.id))
+      .toEqual(['alde'])
+    expect(filterCharacters(characters, { gender: ['女性'] }).map((c) => c.id))
+      .toEqual(['asami'])
+    expect(filterCharacters(characters, { gender: ['不明'] }).map((c) => c.id))
+      .toEqual(['kikyo'])
   })
 
   it('filters by encounter type', () => {
@@ -127,6 +139,7 @@ describe('hasActiveCharacterFilters', () => {
     expect(hasActiveCharacterFilters({ element: ['火'] })).toBe(true)
     expect(hasActiveCharacterFilters({ personality: ['龙'] })).toBe(true)
     expect(hasActiveCharacterFilters({ lightShadow: ['天'] })).toBe(true)
+    expect(hasActiveCharacterFilters({ gender: ['女性'] })).toBe(true)
     expect(hasActiveCharacterFilters({ encounterType: ['梦见'] })).toBe(true)
     expect(hasActiveCharacterFilters({ query: '阿尔德' })).toBe(true)
   })

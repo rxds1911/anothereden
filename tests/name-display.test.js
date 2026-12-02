@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defaultNameDisplayMode, nameDisplayModes } from '../src/data/config.js'
 import { sampleCharacterGlossary } from '../src/data/samples/glossary.js'
 import { sampleMapGlossary } from '../src/data/samples/map-glossary.js'
+import { createStorage } from './helpers/storage.js'
 import {
   NAME_DISPLAY_STORAGE_KEY,
   characterSearchText,
@@ -17,6 +18,7 @@ import {
 const aldo = { id: 'alde', name: '阿尔德' }
 
 beforeEach(() => {
+  vi.stubGlobal('localStorage', createStorage())
   localStorage.clear()
   setNameDisplayMode(defaultNameDisplayMode)
 })
@@ -53,6 +55,14 @@ describe('name display modes', () => {
     })
     const restored = await import('../src/utils/name-display.js?stored-valid')
     expect(restored.nameDisplayState.mode).toBe('cnName')
+
+    vi.resetModules()
+    vi.stubGlobal('localStorage', {
+      getItem: () => 'invalid-mode',
+      setItem: () => {}
+    })
+    const invalid = await import('../src/utils/name-display.js?stored-invalid')
+    expect(invalid.nameDisplayState.mode).toBe(defaultNameDisplayMode)
 
     vi.resetModules()
     vi.stubGlobal('localStorage', {

@@ -3,6 +3,7 @@ import {
   elementOptions,
   formOptions,
   lightShadowOptions,
+  genderOptions,
   personalityOptions,
   encounterTypes,
   taskCategories,
@@ -25,6 +26,7 @@ const optionSets = {
   elementOptions,
   formOptions,
   lightShadowOptions,
+  genderOptions,
   personalityOptions,
   encounterTypes,
   taskCategories,
@@ -54,6 +56,12 @@ describe('config option lists', () => {
     expect(elementOptions).toEqual(['火', '水', '风', '地', '无', '阴', '雷', '晶'])
     expect(formOptions).toEqual(['NS', 'AS', 'ES', 'AC'])
     expect(lightShadowOptions).toEqual(['天', '冥'])
+    expect(genderOptions).toEqual(['男性', '女性', '不明'])
+    expect(personalityOptions).toHaveLength(94)
+    expect(personalityOptions[0]).toBe('东方')
+    expect(personalityOptions).toContain('主角')
+    expect(personalityOptions).not.toContain('剑')
+    expect(personalityOptions).not.toContain('火')
     expect(encounterTypes).toEqual(['剧情', '梦见'])
     expect(weaponTypes).toEqual(['杖', '剑', '刀', '斧', '枪', '弓', '拳', '锤'])
     expect(armorTypes).toEqual(['手环', '项链', '戒指'])

@@ -15,6 +15,7 @@ import {
   dungeonTypes,
   eventTypes,
   taskCategories,
+  genderOptions,
   encounterTypes
 } from '../src/data/config.js'
 import { sampleCharacters } from '../src/data/samples/characters.js'
@@ -77,10 +78,30 @@ describe('sample data lists', () => {
       expect(weaponTypes).toContain(c.weapon)
       expect(formOptions).toContain(c.form)
       expect(lightShadowOptions).toContain(c.lightShadow)
+      expect(genderOptions).toContain(c.gender)
       expect(encounterTypes).toContain(c.encounterType)
       expect(Array.isArray(c.personality)).toBe(true)
       expect(c.personality.length).toBeGreaterThan(0)
       expect(c.personality.every((p) => typeof p === 'string' && p.trim() !== '')).toBe(true)
+    }
+  })
+
+  it('characters use their official in-game personality lists', () => {
+    const expected = {
+      alde: [
+        '主角', '天之指引', '采集', '新梦想过激团', '新时空超限流派', '龙',
+        '巴路奥其', '普贤一刀流', '协奏联技', '阿卡迪亚', '魔剑'
+      ],
+      qian: ['东方', '普贤一刀流', '巳之国'],
+      aimi: ['铁匠铺', '料理', '灵媒体质', '复仇者'],
+      lika: ['喜欢猫咪', '采矿', 'KMS公司', '机械'],
+      saiwen: ['眼镜', 'IDA学园', '精灵对话', '失落实验室']
+    }
+
+    for (const [id, personalities] of Object.entries(expected)) {
+      const character = sampleCharacters.find((item) => item.id === id)
+      expect(character, `${id} exists`).toBeTruthy()
+      expect(character.personality, `${id} personality`).toEqual(personalities)
     }
   })
 

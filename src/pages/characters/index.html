@@ -46,6 +46,12 @@
             @click="toggleFilter('filterLightShadow', f)">{{ f }}</span>
         </div>
         <div class="filter-group">
+          <span class="filter-label">性别</span>
+          <span v-for="f in genderOptions" :key="f"
+            class="filter-chip" :class="{ active: filterGender.includes(f) }"
+            @click="toggleFilter('filterGender', f)">{{ f }}</span>
+        </div>
+        <div class="filter-group">
           <span class="filter-label">相遇方式</span>
           <span v-for="f in encounterTypes" :key="f"
             class="filter-chip" :class="{ active: filterEncounterType.includes(f) }"

@@ -1,13 +1,19 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import AppSidebar from '../../src/components/AppSidebar.vue'
 import NameDisplaySwitch from '../../src/components/NameDisplaySwitch.vue'
 import { defaultNameDisplayMode, nameDisplayModes } from '../../src/data/config.js'
 import { nameDisplayState, setNameDisplayMode } from '../../src/utils/name-display.js'
+import { createStorage } from '../helpers/storage.js'
 
 beforeEach(() => {
+  vi.stubGlobal('localStorage', createStorage())
   localStorage.clear()
   setNameDisplayMode(defaultNameDisplayMode)
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
 })
 
 describe('NameDisplaySwitch', () => {

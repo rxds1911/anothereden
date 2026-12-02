@@ -8,6 +8,7 @@ export function filterCharacters(list, filters = {}) {
     form = [],
     personality = [],
     lightShadow = [],
+    gender = [],
     encounterType = [],
     query = ''
   } = filters
@@ -21,6 +22,7 @@ export function filterCharacters(list, filters = {}) {
       { field: 'form', values: form },
       { field: 'personality', values: personality, arrayMatch: true },
       { field: 'lightShadow', values: lightShadow },
+      { field: 'gender', values: gender },
       { field: 'encounterType', values: encounterType }
     ]
   })
@@ -33,6 +35,7 @@ export function hasActiveCharacterFilters(filters = {}) {
     form = [],
     personality = [],
     lightShadow = [],
+    gender = [],
     encounterType = [],
     query = ''
   } = filters
@@ -44,6 +47,7 @@ export function hasActiveCharacterFilters(filters = {}) {
       { field: 'form', values: form },
       { field: 'personality', values: personality },
       { field: 'lightShadow', values: lightShadow },
+      { field: 'gender', values: gender },
       { field: 'encounterType', values: encounterType }
     ]
   })
