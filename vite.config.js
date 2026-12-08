@@ -3,7 +3,7 @@ import vue from "@vitejs/plugin-vue";
 
 // Dev-only endpoint: /api/bilibili/view?bvid=... -> bilibili video info.
 // Avoids browser CORS by fetching server-side. Not available in static builds.
-function bilibiliTitleProxy() {
+export function bilibiliTitleProxy(fetchImpl = globalThis.fetch) {
   return {
     name: "bilibili-title-proxy",
     configureServer(server) {
@@ -16,7 +16,7 @@ function bilibiliTitleProxy() {
             res.end(JSON.stringify({ code: -1, message: "invalid bvid" }))
             return
           }
-          const upstream = await fetch(
+          const upstream = await fetchImpl(
             `https://api.bilibili.com/x/web-interface/view?bvid=${bvid}`,
             {
               headers: {

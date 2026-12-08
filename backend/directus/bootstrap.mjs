@@ -1,74 +1,136 @@
 import { existsSync, readFileSync } from "node:fs"
-import { dirname, join } from "node:path"
+import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { sampleDiary } from "../../src/data/samples/diary.js"
 import { mapAreas, storyEras } from "../../src/data/config.js"
 
 const currentDir = dirname(fileURLToPath(import.meta.url))
-const COLLECTION = "diary_entries"
-const BATCH_SIZE = 20
 
-function loadDotEnv(filePath) {
-  if (!existsSync(filePath)) return
+export const COLLECTION = "diary_entries"
+export const BATCH_SIZE = 20
+export const DEFAULT_DOTENV_PATH = join(currentDir, ".env")
+
+/**
+ * Reads KEY=VALUE pairs from a dotenv file into an env object.
+ * Existing keys win, so real environment variables always take precedence.
+ */
+export function loadDotEnv(filePath, env = process.env) {
+  if (!existsSync(filePath)) return env
   for (const line of readFileSync(filePath, "utf8").split(/\r?\n/)) {
     const match = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/)
     if (!match || match[2].startsWith("#")) continue
     const value = match[2].replace(/^(['"])(.*)\1$/, "$2")
-    if (process.env[match[1]] === undefined) process.env[match[1]] = value
+    if (env[match[1]] === undefined) env[match[1]] = value
+  }
+  return env
+}
+
+export function readConfig(env = process.env) {
+  return {
+    directusUrl: String(env.DIRECTUS_URL || `http://localhost:${env.DIRECTUS_PORT || 8055}`).replace(/\/+$/, ""),
+    adminEmail: env.DIRECTUS_ADMIN_EMAIL || "admin@anothereden.dev",
+    adminPassword: env.DIRECTUS_ADMIN_PASSWORD || "change-me-now"
   }
 }
 
-loadDotEnv(join(currentDir, ".env"))
+/**
+ * Builds a request helper bound to a config. `fetchImpl` is injectable so the
+ * HTTP layer can be tested without a running Directus instance.
+ */
+export function createRequest(config, fetchImpl = globalThis.fetch) {
+  const baseUrl = String(config.directusUrl || "").replace(/\/+$/, "")
 
-const directusUrl = String(process.env.DIRECTUS_URL || `http://localhost:${process.env.DIRECTUS_PORT || 8055}`).replace(/\/+$/, "")
-const adminEmail = process.env.DIRECTUS_ADMIN_EMAIL || "admin@anothereden.dev"
-const adminPassword = process.env.DIRECTUS_ADMIN_PASSWORD || "change-me-now"
+  return async function request(path, options = {}) {
+    const response = await fetchImpl(`${baseUrl}${path}`, {
+      method: options.method || "GET",
+      headers: {
+        Accept: "application/json",
+        ...(options.token ? { Authorization: `Bearer ${options.token}` } : {}),
+        ...(options.body === undefined ? {} : { "Content-Type": "application/json" })
+      },
+      body: options.body === undefined ? undefined : JSON.stringify(options.body)
+    })
 
-async function request(path, options = {}) {
-  const response = await fetch(`${directusUrl}${path}`, {
-    method: options.method || "GET",
-    headers: {
-      Accept: "application/json",
-      ...(options.token ? { Authorization: `Bearer ${options.token}` } : {}),
-      ...(options.body === undefined ? {} : { "Content-Type": "application/json" })
-    },
-    body: options.body === undefined ? undefined : JSON.stringify(options.body)
-  })
+    const text = await response.text()
+    let payload = null
+    if (text) {
+      try {
+        payload = JSON.parse(text)
+      } catch {
+        payload = { raw: text }
+      }
+    }
 
-  const text = await response.text()
-  let payload = null
-  if (text) {
-    try {
-      payload = JSON.parse(text)
-    } catch {
-      payload = { raw: text }
+    if (!response.ok) {
+      const message = payload && payload.errors && payload.errors[0] && payload.errors[0].message
+        ? payload.errors[0].message
+        : `HTTP ${response.status}`
+      const error = new Error(`${options.method || "GET"} ${path}: ${message}`)
+      error.status = response.status
+      error.payload = payload
+      throw error
+    }
+
+    return payload
+  }
+}
+
+/** Maps a bundled diary entry onto its Directus row shape. */
+export function databaseRecord(entry) {
+  return {
+    status: "published",
+    slug: entry.slug,
+    narrative: entry.name,
+    location: entry.location,
+    area: entry.area || null,
+    era: entry.era,
+    sort: entry.sort,
+    source_row: entry.sourceRow
+  }
+}
+
+/** True when any mapped field holds a different value than what Directus already stores. */
+export function isDifferent(existing, next) {
+  return Object.entries(next).some(([key, value]) => existing[key] !== value)
+}
+
+/**
+ * Computes the minimal write set for a sync run. Entries missing from the
+ * source workbook are never deleted; they are simply left untouched so they
+ * can be archived or reviewed by hand.
+ */
+export function planSync(entries, existingEntries) {
+  const existingBySlug = new Map(existingEntries.map((entry) => [entry.slug, entry]))
+  const creates = []
+  const updates = []
+  let unchanged = 0
+
+  for (const entry of entries) {
+    const next = databaseRecord(entry)
+    const existing = existingBySlug.get(entry.slug)
+    if (!existing) {
+      creates.push(next)
+    } else if (isDifferent(existing, next)) {
+      updates.push({ id: existing.id, ...next })
+    } else {
+      unchanged += 1
     }
   }
 
-  if (!response.ok) {
-    const message = payload && payload.errors && payload.errors[0] && payload.errors[0].message
-      ? payload.errors[0].message
-      : `HTTP ${response.status}`
-    const error = new Error(`${options.method || "GET"} ${path}: ${message}`)
-    error.status = response.status
-    error.payload = payload
-    throw error
-  }
-
-  return payload
+  return { creates, updates, unchanged }
 }
 
-async function login() {
+export async function login(request, config) {
   const response = await request("/auth/login", {
     method: "POST",
-    body: { email: adminEmail, password: adminPassword }
+    body: { email: config.adminEmail, password: config.adminPassword }
   })
   const token = response && response.data && response.data.access_token
   if (!token) throw new Error("Directus login did not return an access token")
   return token
 }
 
-async function ensureCollection(token) {
+export async function ensureCollection(request, token, log = console.log) {
   try {
     await request(`/collections/${COLLECTION}`, { token })
     return
@@ -91,10 +153,10 @@ async function ensureCollection(token) {
       schema: { name: COLLECTION }
     }
   })
-  console.log(`Created collection: ${COLLECTION}`)
+  log(`Created collection: ${COLLECTION}`)
 }
 
-function fieldDefinition(field, type, meta = {}, schema = {}) {
+export function fieldDefinition(field, type, meta = {}, schema = {}) {
   return {
     field,
     type,
@@ -103,10 +165,12 @@ function fieldDefinition(field, type, meta = {}, schema = {}) {
   }
 }
 
-async function ensureFields(token) {
+/** Field definitions for diary_entries. Exported so tests can assert on the schema contract. */
+export function buildFieldDefinitions() {
   const eraChoices = storyEras.map((value) => ({ text: value, value }))
   const areaChoices = mapAreas.map((value) => ({ text: value, value }))
-  const fields = [
+
+  return [
     fieldDefinition("status", "string", {
       interface: "select-dropdown",
       options: {
@@ -138,8 +202,10 @@ async function ensureFields(token) {
       width: "half"
     }, { is_nullable: true })
   ]
+}
 
-  for (const definition of fields) {
+export async function ensureFields(request, token, log = console.log) {
+  for (const definition of buildFieldDefinitions()) {
     try {
       await request(`/fields/${COLLECTION}/${definition.field}`, { token })
     } catch (error) {
@@ -149,12 +215,12 @@ async function ensureFields(token) {
         token,
         body: definition
       })
-      console.log(`Created field: ${COLLECTION}.${definition.field}`)
+      log(`Created field: ${COLLECTION}.${definition.field}`)
     }
   }
 }
 
-async function ensurePublicReadPermission(token) {
+export async function ensurePublicReadPermission(request, token, log = console.log) {
   const policyQuery = new URLSearchParams({
     "filter[name][_eq]": "$t:public_label",
     limit: "1"
@@ -195,45 +261,16 @@ async function ensurePublicReadPermission(token) {
       fields: ["*"]
     }
   })
-  console.log("Enabled public read access for diary entries")
+  log("Enabled public read access for diary entries")
 }
 
-function databaseRecord(entry) {
-  return {
-    status: "published",
-    slug: entry.slug,
-    narrative: entry.name,
-    location: entry.location,
-    area: entry.area || null,
-    era: entry.era,
-    sort: entry.sort,
-    source_row: entry.sourceRow
-  }
-}
-
-function isDifferent(existing, next) {
-  return Object.entries(next).some(([key, value]) => existing[key] !== value)
-}
-
-async function syncEntries(token) {
+export async function syncEntries(request, token, entries = sampleDiary, log = console.log) {
   const existingResponse = await request(
     `/items/${COLLECTION}?limit=-1&fields=id,status,slug,narrative,location,area,era,sort,source_row`,
     { token }
   )
   const existingEntries = Array.isArray(existingResponse.data) ? existingResponse.data : []
-  const existingBySlug = new Map(existingEntries.map((entry) => [entry.slug, entry]))
-  const creates = []
-  const updates = []
-
-  for (const entry of sampleDiary) {
-    const next = databaseRecord(entry)
-    const existing = existingBySlug.get(entry.slug)
-    if (!existing) {
-      creates.push(next)
-    } else if (isDifferent(existing, next)) {
-      updates.push({ id: existing.id, ...next })
-    }
-  }
+  const { creates, updates, unchanged } = planSync(entries, existingEntries)
 
   for (let index = 0; index < creates.length; index += BATCH_SIZE) {
     await request(`/items/${COLLECTION}`, {
@@ -251,22 +288,37 @@ async function syncEntries(token) {
     })
   }
 
-  console.log(`Diary sync complete: ${creates.length} created, ${updates.length} updated, ${sampleDiary.length - creates.length - updates.length} unchanged`)
-  console.log("Records removed from the source workbook are kept in Directus so they can be archived or reviewed manually.")
+  log(`Diary sync complete: ${creates.length} created, ${updates.length} updated, ${unchanged} unchanged`)
+  log("Records removed from the source workbook are kept in Directus so they can be archived or reviewed manually.")
+  return { creates, updates, unchanged }
 }
 
-async function main() {
-  console.log(`Connecting to Directus at ${directusUrl}`)
-  const token = await login()
-  await ensureCollection(token)
-  await ensureFields(token)
-  await ensurePublicReadPermission(token)
-  await syncEntries(token)
-  console.log(`Admin: ${directusUrl}/admin`)
+export async function main(options = {}) {
+  const {
+    env = process.env,
+    fetchImpl = globalThis.fetch,
+    entries = sampleDiary,
+    log = console.log
+  } = options
+
+  loadDotEnv(DEFAULT_DOTENV_PATH, env)
+  const config = readConfig(env)
+  const request = createRequest(config, fetchImpl)
+
+  log(`Connecting to Directus at ${config.directusUrl}`)
+  const token = await login(request, config)
+  await ensureCollection(request, token, log)
+  await ensureFields(request, token, log)
+  await ensurePublicReadPermission(request, token, log)
+  await syncEntries(request, token, entries, log)
+  log(`Admin: ${config.directusUrl}/admin`)
 }
 
-main().catch((error) => {
-  console.error(error.message)
-  if (error.status) console.error(`HTTP status: ${error.status}`)
-  process.exitCode = 1
-})
+const invokedPath = process.argv[1] ? resolve(process.argv[1]) : ""
+if (invokedPath && resolve(fileURLToPath(import.meta.url)) === invokedPath) {
+  main().catch((error) => {
+    console.error(error.message)
+    if (error.status) console.error(`HTTP status: ${error.status}`)
+    process.exitCode = 1
+  })
+}
