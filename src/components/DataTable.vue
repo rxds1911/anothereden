@@ -23,7 +23,8 @@
 
     <!-- Cards (character mode) -->
     <div v-for="(row, i) in sortedData" :key="row.id || i" v-if="hasPersonality" class="char-card" @click="$emit('row-click', row)" :style="{ animationDelay: (i * 0.03) + 's' }">
-      <div class="char-card-avatar">{{ (row.name || '?')[0] }}</div>
+      <img v-if="row.avatar" class="char-card-avatar" :src="row.avatar" alt="" loading="lazy" />
+      <div v-else class="char-card-avatar">{{ (row.name || '?')[0] }}</div>
       <div class="char-card-body">
         <div class="char-card-top">
           <span class="char-card-name">{{ row.name }}</span>

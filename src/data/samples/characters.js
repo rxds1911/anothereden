@@ -1,6 +1,10 @@
 export const sampleCharacters = [
   {
     "id": "alde",
+    "avatar": "/characters/aldo/portrait.webp",
+    "art": {
+      "fiveStar": "/characters/aldo/rank5.webp"
+    },
     "name": "阿尔德",
     "element": "火",
     "weapon": "刀",
@@ -152,6 +156,7 @@ export const sampleCharacters = [
   },
   {
     "id": "qian",
+    "avatar": "/characters/akane/portrait.webp",
     "name": "茜",
     "element": "水",
     "weapon": "刀",
@@ -179,7 +184,7 @@ export const sampleCharacters = [
     "speed": "245",
     "description": "来自水之都市的女剑士，性格冷静沉着。",
     "art": {
-      "fiveStar": "/screenshots/characters/qian-5star.png",
+      "fiveStar": "/characters/akane/rank5.webp",
       "fourStar": "/screenshots/characters/qian-4star.png"
     },
     "skills": [

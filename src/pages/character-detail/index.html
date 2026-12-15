@@ -17,7 +17,8 @@
 
       <!-- Hero Header -->
       <div class="char-hero">
-        <div class="char-hero-avatar">⭐</div>
+        <img v-if="character.avatar" class="char-hero-avatar" :src="character.avatar" alt="" />
+        <div v-else class="char-hero-avatar">⭐</div>
         <div class="char-hero-info">
           <h1 class="char-hero-name">{{ displayName }}</h1>
           <div class="char-hero-tags">
