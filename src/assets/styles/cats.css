@@ -1,0 +1,6 @@
+.cat-list .char-card { cursor: default; }
+.cat-list .char-card-arrow { display: none; }
+.cat-avatar {
+  background-size: 500% 700%;
+  background-repeat: no-repeat;
+}

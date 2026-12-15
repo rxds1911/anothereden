@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import { mount } from '@vue/test-utils'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { sampleCharacters } from '../../src/data/samples/characters.js'
+import { sampleCharacters, tierCharacters } from '../../src/data/samples/characters.js'
 import { defaultNameDisplayMode } from '../../src/data/config.js'
 import { setNameDisplayMode } from '../../src/utils/name-display.js'
 
@@ -44,8 +44,8 @@ describe('home page (src/main.js)', () => {
   it('exposes nav items and item counts', () => {
     const wrapper = mountOptions(homePage.appOptions)
     expect(wrapper.vm.navItems).toHaveLength(16)
-    expect(wrapper.vm.itemCounts['角色']).toBe(5)
-    expect(wrapper.vm.getItemCount('角色')).toBe(5)
+    expect(wrapper.vm.itemCounts['角色']).toBe(tierCharacters.length)
+    expect(wrapper.vm.getItemCount('角色')).toBe(tierCharacters.length)
     expect(wrapper.vm.getItemCount('不存在的板块')).toBe('')
   })
 
@@ -77,18 +77,18 @@ describe('characters page (src/pages/characters/main.js)', () => {
 
   it('exposes all characters and filters them by weapon', () => {
     const wrapper = mountOptions(charactersPage.appOptions)
-    expect(wrapper.vm.allData).toHaveLength(sampleCharacters.length)
-    expect(wrapper.vm.filteredData).toHaveLength(sampleCharacters.length)
+    expect(wrapper.vm.allData).toHaveLength(tierCharacters.length)
+    expect(wrapper.vm.filteredData).toHaveLength(tierCharacters.length)
 
     wrapper.vm.filterWeapon = ['刀']
-    expect(wrapper.vm.filteredData.map((c) => c.id)).toEqual(['alde', 'qian'])
+    expect(wrapper.vm.filteredData).toEqual(wrapper.vm.allData.filter(c => c.weapon === '刀'))
   })
 
   it('combines filters and search query', () => {
     const wrapper = mountOptions(charactersPage.appOptions)
     wrapper.vm.filterWeapon = ['刀']
-    wrapper.vm.searchQuery = '水'
-    expect(wrapper.vm.filteredData.map((c) => c.id)).toEqual(['qian'])
+    wrapper.vm.searchQuery = 'Akane AS'
+    expect(wrapper.vm.filteredData.map((c) => c.id)).toEqual(['akane-as'])
   })
 
   it('filters characters by encounter type', () => {
@@ -96,10 +96,11 @@ describe('characters page (src/pages/characters/main.js)', () => {
     expect(wrapper.vm.encounterTypes).toEqual(['剧情', '梦见'])
 
     wrapper.vm.filterEncounterType = ['剧情']
-    expect(wrapper.vm.filteredData.map((c) => c.id)).toEqual(['alde'])
+    expect(wrapper.vm.filteredData).toHaveLength(74)
+    expect(wrapper.vm.filteredData.map(c => c.id)).toEqual(expect.arrayContaining(['alde', 'ashtear']))
 
     wrapper.vm.filterEncounterType = ['梦见']
-    expect(wrapper.vm.filteredData.map((c) => c.id)).toEqual(['qian', 'aimi', 'lika', 'saiwen'])
+    expect(wrapper.vm.filteredData).toHaveLength(251)
   })
 
   it('filters characters by gender', () => {
@@ -107,10 +108,10 @@ describe('characters page (src/pages/characters/main.js)', () => {
     expect(wrapper.vm.genderOptions).toEqual(['男性', '女性', '不明'])
 
     wrapper.vm.filterGender = ['男性']
-    expect(wrapper.vm.filteredData.map((c) => c.id)).toEqual(['alde', 'saiwen'])
+    expect(wrapper.vm.filteredData.map((c) => c.id)).toEqual(['alde'])
 
     wrapper.vm.filterGender = ['女性']
-    expect(wrapper.vm.filteredData.map((c) => c.id)).toEqual(['qian', 'aimi', 'lika'])
+    expect(wrapper.vm.filteredData.map((c) => c.id)).toEqual(['qian'])
 
     wrapper.vm.filterGender = ['不明']
     expect(wrapper.vm.filteredData).toEqual([])
@@ -157,7 +158,7 @@ describe('characters page (src/pages/characters/main.js)', () => {
     expect(wrapper.vm.filterGender).toEqual([])
     expect(wrapper.vm.filterEncounterType).toEqual([])
     expect(wrapper.vm.searchQuery).toBe('')
-    expect(wrapper.vm.filteredData).toHaveLength(sampleCharacters.length)
+    expect(wrapper.vm.filteredData).toHaveLength(tierCharacters.length)
   })
 
   it('navigates to the character detail page on row click', () => {
@@ -176,7 +177,7 @@ describe('characters page (src/pages/characters/main.js)', () => {
     setNameDisplayMode('jpName')
     expect(nameOf('alde')).toBe('アルド')
     wrapper.vm.searchQuery = 'アルド'
-    expect(wrapper.vm.filteredData.map((c) => c.id)).toEqual(['alde'])
+    expect(wrapper.vm.filteredData.map((c) => c.id)).toEqual(expect.arrayContaining(['alde', 'aldo-as']))
 
     setNameDisplayMode('cnName')
     expect(nameOf('alde')).toBe('阿鲁多')
@@ -298,6 +299,22 @@ describe('character detail page (src/pages/character-detail/main.js)', () => {
     expect(wrapper.vm.getTypeClass('地')).toBe('tag-地')
     expect(wrapper.vm.getTypeClass('')).toBe('skill-card-icon--unknown')
     expect(wrapper.vm.getTypeClass(undefined)).toBe('skill-card-icon--unknown')
+  })
+
+  it('keeps original detail data separate from imported attributes', () => {
+    expect(detailFound.findCharacterById('alde')).toMatchObject({ weapon: '刀', element: '火' })
+    expect(detailFound.findCharacterById('qian')).toMatchObject({ element: '水', starGuide: '未开放' })
+    expect(detailFound.findCharacterById('aldo').weapon).toBe('剑')
+    expect(detailFound.findCharacterById('akane').element).toBe('火')
+  })
+
+  it('resolves source slugs and keeps legacy form links separate', () => {
+    expect(detailFound.findCharacterById('aldo').id).toBe('aldo')
+    expect(detailFound.findCharacterById('akane').id).toBe('akane')
+    for (const [oldId, slug, form] of [['aimi', 'amy', 'AS'], ['lika', 'riica', 'ES'], ['saiwen', 'sevyn', 'AC']]) {
+      expect(detailFound.findCharacterById(oldId).form).toBe(form)
+      expect(detailFound.findCharacterById(slug).form).toBe('NS')
+    }
   })
 
   it('handles an unknown character id gracefully', () => {

@@ -94,11 +94,12 @@
   box-shadow: 0 1px 4px rgba(0,0,0,0.04);
   animation: cardIn .4s ease both;
 }
+.char-card.is-static { cursor: default; }
 @keyframes cardIn {
   from { opacity: 0; transform: translateY(12px); }
   to { opacity: 1; transform: translateY(0); }
 }
-.char-card:hover {
+.char-card:where(:not(.is-static)):hover {
   border-color: #c8a84e;
   box-shadow: 0 6px 24px rgba(200,168,78,0.15);
   transform: translateY(-3px);
@@ -120,7 +121,7 @@
   box-shadow: 0 3px 10px rgba(200,168,78,0.3);
   transition: transform .2s;
 }
-.char-card:hover .char-card-avatar {
+.char-card:where(:not(.is-static)):hover .char-card-avatar {
   transform: scale(1.05);
 }
 .avatar-火, .avatar-水, .avatar-风, .avatar-地, .avatar-雷, .avatar-阴, .avatar-晶, .avatar-无, 
@@ -198,7 +199,7 @@
   flex-shrink: 0;
   transition: all .25s;
 }
-.char-card:hover .char-card-arrow {
+.char-card:where(:not(.is-static)):hover .char-card-arrow {
   color: #c8a84e;
   transform: translateX(6px);
 }

@@ -19,50 +19,17 @@
           <p class="char-page-count">共 <strong>{{ filteredData.length }}</strong> 位搭档</p>
         </div>
       </div>
-      <search-bar v-model="searchQuery" placeholder="搜索搭档..." :filters="filterOptions" v-model:filter-value="filterValue"></search-bar>
-      <data-table :columns="columns" :data="filteredData" empty-text="没有找到符合条件的搭档" :show-id="false" @row-click="goToDetail"></data-table>
+      <search-bar v-model="searchQuery" placeholder="搜索搭档..."></search-bar>
+      <p v-if="loading" role="status">正在加载搭档…</p>
+      <p v-if="loadState === 'fallback'" class="catalog-notice" role="status">内容服务暂时不可用，当前显示内置搭档数据。</p>
+      <data-table paginated v-if="!loading" :columns="columns" :data="filteredData" empty-text="没有找到符合条件的搭档" :show-id="false" @row-click="goToDetail">
+      <template #avatar="{ row }">
+        <img v-if="partnerAvatar(row.slug)" class="char-card-avatar" :src="partnerAvatar(row.slug)" alt="" />
+        <div v-else class="char-card-avatar">{{ row.name[0] }}</div>
+      </template>
+    </data-table>
     </main>
   </div>
-  <script type="module">
-    import { createApp } from "vue"
-    import AppSidebar from "../../components/AppSidebar.vue"
-    import SearchBar from "../../components/SearchBar.vue"
-    import DataTable from "../../components/DataTable.vue"
-    import { samplePartners } from "../../data/samples/partner.js"
-    import { filterRows } from "../../utils/filter.js"
-    import "../../assets/styles/variables.css"
-    import "../../assets/styles/reset.css"
-    import "../../assets/styles/layout.css"
-    import "../../assets/styles/sidebar.css"
-    import "../../assets/styles/table.css"
-
-    const columns = [
-      { label: '名称', key: 'name', sortable: false },
-      { label: '稀有度', key: 'rarity', sortable: false },
-      { label: '入手方法', key: 'source', sortable: false }
-    ]
-
-    const app = createApp({
-      data() {
-        return { searchQuery: "", filterValue: "", columns, filterOptions: [], sidebarOpen: window.innerWidth > 768 }
-      },
-      computed: {
-        filteredData() {
-          return filterRows(samplePartners, {
-            searchFields: ['name', 'rarity', 'source'],
-            query: this.searchQuery
-          })
-        }
-      },
-      methods: {
-        toggleSidebar() { this.sidebarOpen = !this.sidebarOpen },
-        goToDetail(row) { window.location.href = "../partner-detail/index.html?id=" + row.id }
-      }
-    })
-    app.component("app-sidebar", AppSidebar)
-    app.component("search-bar", SearchBar)
-    app.component("data-table", DataTable)
-    app.mount("#app")
-  </script>
+  <script type="module" src="./main.js"></script>
 </body>
 </html>

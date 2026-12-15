@@ -12,20 +12,24 @@
     <aside class="sidebar" :class="{ open: sidebarOpen }">
       <app-sidebar current-page="battle"></app-sidebar>
     </aside>
-    <main class="main-content" v-if="battle">
+    <main class="main-content" v-if="loading" role="status">正在加载战斗…</main>
+    <main class="main-content" v-else-if="!battle">未找到对应的隐王。<a href="../battle/index.html">返回战斗列表</a></main>
+    <main class="main-content" v-else>
+      <p v-if="loadState === 'fallback'" role="status" class="catalog-notice">战斗服务暂时不可用，正在显示内置数据。</p>
       <a class="back-link" href="../battle/index.html">← 返回战斗列表</a>
 
       <!-- Hero Header -->
       <div class="char-hero">
-        <div class="char-hero-avatar" style="background: linear-gradient(135deg, #c0392b, #e74c3c);" v-if="battle.isHiddenBoss">👹</div>
+        <img v-if="battleAvatar(battle)" class="char-hero-avatar" :src="battleAvatar(battle)" alt="" />
+        <div class="char-hero-avatar" style="background: linear-gradient(135deg, #c0392b, #e74c3c);" v-else-if="battle.isHiddenBoss">👹</div>
         <div class="char-hero-avatar" v-else>⚔</div>
         <div class="char-hero-info">
           <h1 class="char-hero-name">{{ battle.name }}</h1>
           <div class="char-hero-tags">
             <span class="char-hero-tag" v-if="battle.isHiddenBoss" style="background: rgba(192,57,43,0.3); color: #fff; border-color: rgba(192,57,43,0.3);">隐王</span>
-            <span class="char-hero-tag">Lv.{{ battle.level }}</span>
-            <span class="char-hero-tag element" :class="'tag-' + battle.weakness.toLowerCase()">弱点: {{ battle.weakness }}</span>
-            <span class="char-hero-tag">耐性: {{ battle.resist }}</span>
+            <span v-if="battle.level" class="char-hero-tag">Lv.{{ battle.level }}</span>
+            <span v-if="battle.weakness" class="char-hero-tag element" :class="'tag-' + battle.weakness.toLowerCase()">弱点: {{ battle.weakness }}</span>
+            <span v-if="battle.resist" class="char-hero-tag">耐性: {{ battle.resist }}</span>
           </div>
           <div class="char-hero-personality">
             <span>{{ battle.location }}</span>
@@ -33,6 +37,17 @@
         </div>
       </div>
 
+      <div class="detail-section" v-if="battle.slug">
+        <div class="detail-section-header">战斗信息</div>
+        <table class="ability-table info-table">
+          <tbody>
+            <tr><td class="info-label">开始条件</td><td>{{ battle.startCondition || '暂未收录' }}</td></tr>
+            <tr><td class="info-label">追加情报</td><td>{{ battle.note || '无' }}</td></tr>
+            <tr><td class="info-label">出现地域</td><td>{{ battle.location || '暂未收录' }}</td></tr>
+            <tr><td class="info-label">报酬</td><td>{{ battle.reward }}</td></tr>
+          </tbody>
+        </table>
+      </div>
       <!-- Basic Info -->
       <div class="detail-section" v-if="battle.hp || battle.strength || battle.intelligence">
         <div class="detail-section-header"><span class="icon">📋</span> 基本信息</div>
@@ -93,35 +108,13 @@
       <!-- 攻略查找 + 投稿 -->
       <guide-section
         v-if="battle"
-        :item-id="String(battle.id)"
+        :item-id="battle.slug || String(battle.id)"
         :item-name="battle.name"
         :builtin-guide="battle.videoUrl ? battle : null"
       ></guide-section>
     </main>
   </div>
 
-<script type="module">
-    import { createApp } from "vue"
-    import AppSidebar from "../../components/AppSidebar.vue"
-    import GuideSection from "../../components/GuideSection.vue"
-    import { sampleBattles } from "../../data/samples/battle.js"
-    import "../../assets/styles/variables.css"
-    import "../../assets/styles/reset.css"
-    import "../../assets/styles/layout.css"
-    import "../../assets/styles/sidebar.css"
-    import "../../assets/styles/detail.css"
-
-    const params = new URLSearchParams(window.location.search)
-    const battleId = params.get('id')
-    const battle = sampleBattles.find(b => String(b.id) === battleId) || null
-
-    const app = createApp({
-      data() { return { battle, sidebarOpen: window.innerWidth > 768 } },
-      methods: { toggleSidebar() { this.sidebarOpen = !this.sidebarOpen } }
-    })
-    app.component("app-sidebar", AppSidebar)
-    app.component("guide-section", GuideSection)
-    app.mount("#app")
-  </script>
+<script type="module" src="./main.js"></script>
 </body>
 </html>

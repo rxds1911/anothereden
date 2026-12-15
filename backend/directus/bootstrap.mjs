@@ -307,6 +307,11 @@ export async function main(options = {}) {
 
   log(`Connecting to Directus at ${config.directusUrl}`)
   const token = await login(request, config)
+  if (options.catalogs || options.partners || options.battles) {
+    const { syncCatalogs, catalogs } = await import("./catalogs.mjs")
+    const collection = options.battles ? 'battles' : options.partners ? 'partners' : null
+    return syncCatalogs(request, token, log, collection ? catalogs.filter(c => c.name === collection) : catalogs)
+  }
   await ensureCollection(request, token, log)
   await ensureFields(request, token, log)
   await ensurePublicReadPermission(request, token, log)
@@ -316,7 +321,7 @@ export async function main(options = {}) {
 
 const invokedPath = process.argv[1] ? resolve(process.argv[1]) : ""
 if (invokedPath && resolve(fileURLToPath(import.meta.url)) === invokedPath) {
-  main().catch((error) => {
+  main({ catalogs: process.argv.includes("--catalogs"), partners: process.argv.includes("--partners"), battles: process.argv.includes("--battles") }).catch((error) => {
     console.error(error.message)
     if (error.status) console.error(`HTTP status: ${error.status}`)
     process.exitCode = 1

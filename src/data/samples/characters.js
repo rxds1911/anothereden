@@ -1,4 +1,8 @@
-export const sampleCharacters = [
+import records from './tier-characters.json' with { type: 'json' }
+import translations from './tier-terms.json' with { type: 'json' }
+import { elementOptions, weaponTypes } from '../config.js'
+
+const originalCharacters = [
   {
     "id": "alde",
     "avatar": "/characters/aldo/portrait.webp",
@@ -724,3 +728,90 @@ export const sampleCharacters = [
     }
   }
 ]
+
+// Source: handsomer89/another-tier-cn@9b077aab0f818cb541dcae4b9563f43bfbaa2ba1
+// Each row is data/characters/{slug}.json with its collection.json order.
+const { names, aliases, terms, verified } = translations
+const localNames = {
+  Aldo: '阿尔德', Sevyn: '塞温', Darunis: '达尔尼思', Empel: '安佩尔',
+  Klaudia: '科洛蒂娅', Kula: '库拉·戴尔蒙多', Kyo: '草薙京', Mai: '不知火舞',
+  Ryza: '莱莎', Terry: '特瑞·博加德'
+}
+const personalities = {
+  ...terms.personalities, ...verified.personalities,
+  'Cat lover': '喜欢猫咪', Miner: '采矿', 'IDA School': 'IDA学园', Protagonist: '主角',
+  Baruoki: '巴路奥其', 'Sweet tooth': '喜欢甜点', 'Synth Human': '合成人类',
+  Fleareth: '弗利列斯', Mask: '蒙面', Clergy: '神职人员', Geo: '大地棱晶',
+  'Luring Shadow': '冥之诱惑', "Paradoxical Dreamers' Leader": '悖理梦想团领袖',
+  FFIX: 'FFIX', Atelier: '炼金工房', KOF: 'KOF'
+}
+const legacyIds = { aldo: 'alde', akane: 'qian' }
+export const legacyCharacters = originalCharacters.filter(c => !Object.values(legacyIds).includes(c.id))
+
+function translate(group, value) {
+  return terms[group][value.charAt(0).toUpperCase() + value.slice(1)] || value
+}
+
+function mapCharacter(row) {
+  const id = legacyIds[row.slug] || row.slug
+  const original = originalCharacters.find(c => c.id === id)
+  const base = row.style === 'NS' ? row.name : row.name.slice(0, -row.style.length - 1)
+  const name = localNames[base] || names[base] || names[row.name]?.replace(/（[^）]+）$/, '') || base
+  const elements = row.elements.map(key => translate('elements', key))
+  const personality = row.personalities.map(p => personalities[p] || p)
+    .filter(p => !weaponTypes.includes(p) && !elementOptions.includes(p))
+  const imagePath = '/characters/' + row.slug
+  const styleChangeTome = verified.materials[row.styleChangeTome] || row.styleChangeTome
+  const classTomes = row.classTomes.map(book => ({
+    name: verified.materials[book.name] || book.name,
+    drops: book.dropsFrom.map(drop => (verified.dungeons[drop.name] || drop.name) + (drop.difficulty === 'Hard' ? '（H）' : '（VH）'))
+  }))
+  const tomeDetails = classTomes.map(book =>
+    book.name + '：' + (book.drops.join('、') || '掉落地点未收录')
+  )
+  if (styleChangeTome) tomeDetails.push(styleChangeTome + '（掉落地点未收录）')
+  return {
+    skills: [], gender: null, ...original,
+    id, name, slug: row.slug, sort: row.order, form: row.style,
+    sourceName: names[row.name], englishName: row.name,
+    title: aliases[row.alterName] || row.alterName || original?.title || null,
+    avatar: imagePath + '/portrait.webp',
+    art: { ...original?.art, fiveStar: imagePath + '/rank5.webp' },
+    tomeDrop: tomeDetails.join('；') || '暂无资料',
+    elements, element: elements.join('/'),
+    weapon: translate('weapons', row.weapon), armor: translate('armor', row.armor),
+    lightShadow: translate('lightShadow', row.lightShadow),
+    encounterType: row.paid ? '梦见' : '剧情',
+    personality: original?.personality || personality,
+    roles: row.roles.map(role => terms.roles[role]),
+    tierBase: terms.tiers[row.tierBase], tierSA: terms.tiers[row.tierSA],
+    starGuide: row.canSA ? '已开放' : '未开放',
+    styleChangeTome, classTomes,
+    versions: row.otherVersions.map(v => ({ slug: v.slug, form: v.style }))
+  }
+}
+
+export const tierCharacters = records.map(mapCharacter)
+
+// Keep the original five detail records intact. Source slugs also resolve independently.
+export const sampleCharacters = [
+  ...originalCharacters,
+  ...tierCharacters.map(c => c.id === c.slug ? c : { ...c, id: c.slug })
+]
+export const characterNames = [...new Set(sampleCharacters.map(c => c.name))]
+
+const legacyForms = { aimi: 'amy', lika: 'riica', saiwen: 'sevyn' }
+
+export function otherCharacterForms(id) {
+  const current = tierCharacters.find(c => c.id === id || c.slug === id)
+  if (!current) {
+    const base = tierCharacters.find(c => c.slug === legacyForms[id])
+    return base ? [{ id: base.id, form: base.form }] : []
+  }
+  // Include inbound links when the source lists a form in only one direction.
+  const linked = new Set(current.versions.map(v => v.slug))
+  const forms = tierCharacters.filter(c => c.slug !== current.slug &&
+    (linked.has(c.slug) || c.versions.some(v => v.slug === current.slug)))
+  const legacy = legacyCharacters.filter(c => legacyForms[c.id] === current.slug)
+  return [...forms, ...legacy].map(c => ({ id: c.id, form: c.form }))
+}

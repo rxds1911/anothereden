@@ -14,7 +14,7 @@ import { personalWeaponDetails } from '../src/data/samples/personal-weapon-detai
 import { personalWeaponManifestDetails } from '../src/data/samples/personal-weapon-details.js'
 import { reincarnationStages } from '../src/data/samples/reincarnation-stages.js'
 import { reincarnationBosses } from '../src/data/samples/reincarnation-bosses.js'
-import { sampleBattles } from '../src/data/samples/battle.js'
+import { legacyBattles as sampleBattles } from '../src/data/samples/battle.js'
 
 describe('bookshelf details', () => {
   it('mirrors the bookshelf list one-to-one', () => {
@@ -59,26 +59,26 @@ describe('partner details', () => {
     expect(partnerDetails.map((d) => d.id)).toEqual(samplePartners.map((p) => p.id))
   })
 
-  it('derives skills and auras for every partner', () => {
+  it('matches the skill and aura counts in the screenshots', () => {
     for (const d of partnerDetails) {
       const base = samplePartners.find((p) => p.id === d.id)
       expect(d.name).toBe(base.name)
       expect(d.rarity).toBe(base.rarity)
       expect(d.source).toBe(base.source)
-      expect(['打', '突', '斩', '魔']).toContain(d.attribute)
-      expect(d.autoSkills).toHaveLength(2)
+      expect(['攻击', '魔攻', '支援', '妨害', '回复']).toContain(d.attribute)
+      expect(d.autoSkills).toHaveLength(1)
       for (const s of d.autoSkills) {
-        expectRequiredSkill(s, ['name', 'desc', 'bonus'])
-        expect(typeof s.charge).toBe('number')
-        if (s.note !== undefined) expect(typeof s.note).toBe('string')
+        expectRequiredSkill(s, ['name', 'desc'])
+        if (s.charge !== null) expect(typeof s.charge).toBe('number')
+        if (s.note !== null) expect(typeof s.note).toBe('string')
       }
-      expect(d.chargeSkills).toHaveLength(2)
+      expect(d.chargeSkills).toHaveLength(d.rarity === '5星' ? 1 : 0)
       for (const s of d.chargeSkills) {
-        expectRequiredSkill(s, ['name', 'desc', 'condition', 'condDesc'])
-        expect(s.condition).not.toContain('{char}')
+        expectRequiredSkill(s, ['name', 'desc'])
+        if (s.condition) expectRequiredSkill(s, ['condition', 'condDesc'])
         expect(typeof s.charge).toBe('number')
       }
-      expect(d.auras).toHaveLength(2)
+      expect(d.auras).toHaveLength(Number(d.rarity[0]) - 3)
       for (const a of d.auras) {
         expect(typeof a.name).toBe('string')
         expect(typeof a.target).toBe('string')

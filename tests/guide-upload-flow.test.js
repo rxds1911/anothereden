@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import GuideSection from '../src/components/GuideSection.vue'
-import { sampleBattles } from '../src/data/samples/battle.js'
+import { legacyBattles as sampleBattles } from '../src/data/samples/battle.js'
 
 // Mirrors how src/pages/battle-detail/index.html wires GuideSection.
 const battle = sampleBattles.find((b) => b.id === 6)

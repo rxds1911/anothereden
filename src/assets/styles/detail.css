@@ -83,6 +83,14 @@
   letter-spacing: 1px;
   text-shadow: 0 2px 8px rgba(0,0,0,0.2);
 }
+.char-hero-tag.form-link {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.char-hero-tag.form-link:hover,
+.char-hero-tag.form-link:focus-visible {
+  border-color: currentColor;
+}
 .char-hero-tags {
   display: flex;
   flex-wrap: wrap;

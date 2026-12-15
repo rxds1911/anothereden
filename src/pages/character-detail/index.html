@@ -12,7 +12,9 @@
     <aside class="sidebar" :class="{ open: sidebarOpen }">
       <app-sidebar current-page="characters"></app-sidebar>
     </aside>
-    <main class="main-content" v-if="character">
+    <main class="main-content" v-if="loading" role="status">正在加载角色详情…</main>
+    <main class="main-content" v-else-if="character">
+      <p v-if="loadState === 'fallback'" class="catalog-notice" role="status">内容服务暂时不可用，当前显示内置角色详情。</p>
       <a class="back-link" href="../characters/index.html">← 返回角色列表</a>
 
       <!-- Hero Header -->
@@ -26,6 +28,8 @@
             <span class="char-hero-tag">{{ character.stars }}★</span>
             <span class="char-hero-tag element" :class="'tag-' + character.element.toLowerCase()">{{ character.element }}</span>
             <span class="char-hero-tag">{{ character.form }}</span>
+            <a v-for="version in otherForms" :key="version.id" class="char-hero-tag form-link"
+              :href="'?id=' + encodeURIComponent(version.id)">切换至 {{ version.form }} →</a>
           </div>
           <div class="char-hero-personality">
             <span v-for="p in character.personality" :key="p">{{ p }}</span>
@@ -157,6 +161,7 @@
     </main>
     <main class="main-content" v-else>
       <div class="page-header">
+        <p v-if="loadState === 'fallback'" class="catalog-notice" role="status">内容服务暂时不可用，内置数据中没有此角色。</p>
         <h1>角色未找到</h1>
         <p><a href="../characters/index.html">返回角色列表</a></p>
       </div>

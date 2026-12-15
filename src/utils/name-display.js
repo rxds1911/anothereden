@@ -98,7 +98,7 @@ export function glossaryNameVariants(entry) {
 
 export function resolveCharacterName(character, mode = nameDisplayState.mode) {
   if (!character) return ''
-  const entry = findCharacterGlossaryEntry(character.name) || findCharacterGlossaryEntry(character.jpName)
+  const entry = character.translations || findCharacterGlossaryEntry(character.name) || findCharacterGlossaryEntry(character.jpName)
   return glossaryDisplayName(entry, mode) || normalize(character.name)
 }
 
@@ -111,7 +111,7 @@ export function resolveMapName(map, mode = nameDisplayState.mode) {
 // 搜索用文本：把原始名称与术语表里的所有名称拼在一起，任何译名都能搜到
 export function characterSearchText(character) {
   if (!character) return ''
-  const entry = findCharacterGlossaryEntry(character.name) || findCharacterGlossaryEntry(character.jpName)
+  const entry = character.translations || findCharacterGlossaryEntry(character.name) || findCharacterGlossaryEntry(character.jpName)
   const names = [normalize(character.name), ...glossaryNameVariants(entry)]
   return [...new Set(names.filter(Boolean))].join(' ')
 }

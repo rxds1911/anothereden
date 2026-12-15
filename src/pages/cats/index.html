@@ -16,54 +16,41 @@
       <div class="char-page-header">
         <div>
           <h1 class="char-page-title">猫</h1>
-          <p class="char-page-count">共 <strong>{{ filteredData.length }}</strong> 只猫</p>
+          <p class="char-page-count" v-if="loading" role="status">正在加载猫咪…</p>
+          <p class="char-page-count" v-else>共 <strong>{{ filteredData.length }}</strong> 只猫</p>
         </div>
       </div>
-      <search-bar v-model="searchQuery" placeholder="搜索猫..." :filters="filterOptions" v-model:filter-value="filterValue"></search-bar>
-      <data-table :columns="columns" :data="filteredData" empty-text="没有找到符合条件的猫" :show-id="false" :two-column-detail="true"></data-table>
+      <template v-if="!loading">
+        <p v-if="loadState === 'fallback'" class="catalog-notice" role="status">内容服务暂时不可用，当前显示内置猫咪数据。</p>
+        <search-bar v-model="searchQuery" placeholder="搜索猫名、住处、性别或性格"></search-bar>
+        <div class="filter-bar">
+          <div class="filter-group">
+            <span class="filter-label">性别</span>
+            <button v-for="item in catGenders" :key="item" type="button"
+              class="filter-chip" :class="{ active: gender === item }" :aria-pressed="gender === item"
+              @click="gender = gender === item ? '' : item">{{ item }}</button>
+          </div>
+          <div class="filter-group">
+            <span class="filter-label">性格</span>
+            <button v-for="item in catPersonalities" :key="item" type="button"
+              class="filter-chip" :class="{ active: personality === item }" :aria-pressed="personality === item"
+              @click="personality = personality === item ? '' : item">{{ item }}</button>
+            <button v-if="gender || personality || searchQuery" type="button"
+              class="sort-clear-all" @click="clearFilters">清除筛选</button>
+          </div>
+        </div>
+        <data-table class="cat-list" :columns="columns" :data="paginatedData"
+          :show-id="false" :show-avatar="false" :two-column-detail="true"
+          empty-text="没有找到符合条件的猫">
+          <template #avatar="{ row }">
+            <div class="char-card-avatar cat-avatar" :style="avatarStyle(row)" aria-hidden="true">{{ row.slug && !row.avatarSheet ? row.name[0] : '' }}</div>
+          </template>
+        </data-table>
+        <pagination-bar v-model:current-page="currentPage" :total-pages="totalPages"
+          :total-items="filteredData.length" :page-size="pageSize"></pagination-bar>
+      </template>
     </main>
   </div>
-  <script type="module">
-    import { createApp } from "vue"
-    import AppSidebar from "../../components/AppSidebar.vue"
-    import SearchBar from "../../components/SearchBar.vue"
-    import DataTable from "../../components/DataTable.vue"
-    import { sampleCats } from "../../data/samples/cats.js"
-    import { filterRows } from "../../utils/filter.js"
-    import "../../assets/styles/variables.css"
-    import "../../assets/styles/reset.css"
-    import "../../assets/styles/layout.css"
-    import "../../assets/styles/sidebar.css"
-    import "../../assets/styles/table.css"
-
-    const columns = [
-      { label: '名称', key: 'name', sortable: false },
-      { label: '住处', key: 'home', sortable: false },
-      { label: '出现条件', key: 'condition', sortable: false },
-      { label: '性别', key: 'gender', sortable: false },
-      { label: '性格', key: 'personality', sortable: false }
-    ]
-
-    const app = createApp({
-      data() {
-        return { searchQuery: "", filterValue: "", columns, filterOptions: [], sidebarOpen: window.innerWidth > 768 }
-      },
-      computed: {
-        filteredData() {
-          return filterRows(sampleCats, {
-            searchFields: ['name', 'home', 'condition', 'gender', 'personality'],
-            query: this.searchQuery
-          })
-        }
-      },
-      methods: {
-        toggleSidebar() { this.sidebarOpen = !this.sidebarOpen }
-      }
-    })
-    app.component("app-sidebar", AppSidebar)
-    app.component("search-bar", SearchBar)
-    app.component("data-table", DataTable)
-    app.mount("#app")
-  </script>
+  <script type="module" src="./main.js"></script>
 </body>
 </html>

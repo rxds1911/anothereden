@@ -22,7 +22,9 @@
     </div>
 
     <!-- Cards (character mode) -->
-    <div v-for="(row, i) in sortedData" :key="row.id || i" v-if="hasPersonality" class="char-card" @click="$emit('row-click', row)" :style="{ animationDelay: (i * 0.03) + 's' }">
+    <div v-for="(row, i) in visibleRows" :key="row.id || i" v-if="hasPersonality" class="char-card"
+        :class="{ 'is-static': !rowClickable(row) }"
+        @click="rowClickable(row) && $emit('row-click', row)" :style="{ animationDelay: (Math.min(i, 10) * 0.03) + 's' }">
       <img v-if="row.avatar" class="char-card-avatar" :src="row.avatar" alt="" loading="lazy" />
       <div v-else class="char-card-avatar">{{ (row.name || '?')[0] }}</div>
       <div class="char-card-body">
@@ -31,7 +33,7 @@
           <span class="char-card-form">{{ row.form || '-' }}</span>
         </div>
         <div class="char-card-tags">
-          <span class="char-card-tag" :class="'tag-' + (row.element || '').toLowerCase()">{{ row.element }}</span>
+          <span v-for="element in row.elements || [row.element]" :key="element" class="char-card-tag" :class="'tag-' + element">{{ element }}</span>
           <span class="char-card-tag tag-weapon">{{ row.weapon }}</span>
           <span class="ls-icon" :class="'ls-icon--' + row.lightShadow">{{ row.lightShadow }}</span>
         </div>
@@ -40,12 +42,15 @@
           <span v-if="row.personality.length > 4" class="char-card-pers-more">+{{ row.personality.length - 4 }}</span>
         </div>
       </div>
-      <div class="char-card-arrow">›</div>
+      <div v-if="rowClickable(row)" class="char-card-arrow">›</div>
     </div>
     <!-- Card mode (generic data) -->
     <div v-if="!hasPersonality" class="char-list">
-      <div v-for="(row, i) in sortedData" :key="row.id || i" class="char-card" @click="$emit('row-click', row)" :style="{ animationDelay: (i * 0.03) + 's' }">
-        <div v-if="showAvatar" class="char-card-avatar" :style="{ background: row.isHiddenBoss ? 'linear-gradient(135deg, #c0392b, #e74c3c)' : 'linear-gradient(135deg, #c8a84e, #e8c96e)', fontSize: '1.2rem' }">{{ row.icon || (showId ? '#' + row.id : ((row[avatarKey] || '?')[0])) }}</div>
+      <div v-for="(row, i) in visibleRows" :key="row.id || i" class="char-card"
+        :class="{ 'is-static': !rowClickable(row) }"
+        @click="rowClickable(row) && $emit('row-click', row)" :style="{ animationDelay: (i * 0.03) + 's' }">
+        <slot name="avatar" :row="row"></slot>
+        <div v-if="!$slots.avatar && showAvatar" class="char-card-avatar" :style="{ background: row.isHiddenBoss ? 'linear-gradient(135deg, #c0392b, #e74c3c)' : 'linear-gradient(135deg, #c8a84e, #e8c96e)', fontSize: '1.2rem' }">{{ row.icon || (showId ? '#' + row.id : ((row[avatarKey] || '?')[0])) }}</div>
         <img v-if="row.image" class="generic-card-image" :src="row.image" :alt="row.name" />
         <div class="char-card-body">
           <div class="char-card-top">
@@ -74,17 +79,29 @@
             </template>
           </div>
         </div>
-        <div class="char-card-arrow">›</div>
+        <div v-if="rowClickable(row)" class="char-card-arrow">›</div>
       </div>
     </div>
+    <PaginationBar v-if="paginated" :current-page="currentPage" :total-pages="totalPages"
+      :total-items="sortedData.length" :page-size="pageSize" @update:current-page="changePage" />
   </div>
 </template>
 
 <script>
+import PaginationBar from './Pagination.vue'
+import { listPageSize } from '../data/config.js'
+
 export default {
+  components: { PaginationBar },
+  data() { return { currentPage: 1, pageSize: listPageSize } },
+  watch: {
+    sortedData() { this.currentPage = 1 }
+  },
   name: "DataTable",
   props: {
     columns: Array,
+    paginated: Boolean,
+    rowClickable: { type: Function, default: () => true },
     data: { type: Array, default: () => [] },
     sortKey: String,
     sortDir: String,
@@ -98,6 +115,14 @@ export default {
   },
   emits: ["update:sortKey", "update:sortDir", "row-click", "clear-filters"],
   computed: {
+    totalPages() {
+      return Math.ceil(this.sortedData.length / this.pageSize)
+    },
+    visibleRows() {
+      if (!this.paginated) return this.sortedData
+      const start = (this.currentPage - 1) * this.pageSize
+      return this.sortedData.slice(start, start + this.pageSize)
+    },
     hasPersonality() {
       return this.data.length > 0 && Array.isArray(this.data[0].personality)
     },
@@ -113,6 +138,10 @@ export default {
     }
   },
   methods: {
+    changePage(page) {
+      this.currentPage = page
+      this.$nextTick(() => this.$el.scrollIntoView?.({ block: 'start' }))
+    },
     splitChars(value) {
       return Array.from(String(value))
     },

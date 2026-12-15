@@ -16,65 +16,69 @@
       <div class="char-page-header">
         <div>
           <h1 class="char-page-title">角色</h1>
-          <p class="char-page-count">共 <strong>{{ filteredData.length }}</strong> 名角色</p>
+          <p class="char-page-count" v-if="loading" role="status">正在加载角色…</p>
+          <p class="char-page-count" v-else>共 <strong>{{ filteredData.length }}</strong> 个角色形态</p>
         </div>
       </div>
-      <search-bar v-model="searchQuery" placeholder="搜索角色..."></search-bar>
-      <div class="filter-bar">
-        <div class="filter-group">
-          <span class="filter-label">武器</span>
-          <span v-for="f in weaponTypes" :key="f"
-            class="filter-chip" :class="{ active: filterWeapon.includes(f) }"
-            @click="toggleFilter('filterWeapon', f)">{{ f }}</span>
-        </div>
-        <div class="filter-group">
-          <span class="filter-label">属性</span>
-          <span v-for="f in elementOptions" :key="f"
-            class="filter-chip" :class="{ active: filterElement.includes(f) }"
-            @click="toggleFilter('filterElement', f)">{{ f }}</span>
-        </div>
-        <div class="filter-group">
-          <span class="filter-label">头衔</span>
-          <span v-for="f in formOptions" :key="f"
-            class="filter-chip" :class="{ active: filterForm.includes(f) }"
-            @click="toggleFilter('filterForm', f)">{{ f }}</span>
-        </div>
-        <div class="filter-group">
-          <span class="filter-label">天冥</span>
-          <span v-for="f in lightShadowOptions" :key="f"
-            class="filter-chip" :class="{ active: filterLightShadow.includes(f) }"
-            @click="toggleFilter('filterLightShadow', f)">{{ f }}</span>
-        </div>
-        <div class="filter-group">
-          <span class="filter-label">性别</span>
-          <span v-for="f in genderOptions" :key="f"
-            class="filter-chip" :class="{ active: filterGender.includes(f) }"
-            @click="toggleFilter('filterGender', f)">{{ f }}</span>
-        </div>
-        <div class="filter-group">
-          <span class="filter-label">相遇方式</span>
-          <span v-for="f in encounterTypes" :key="f"
-            class="filter-chip" :class="{ active: filterEncounterType.includes(f) }"
-            @click="toggleFilter('filterEncounterType', f)">{{ f }}</span>
-        </div>
-        <div class="filter-group">
-          <span class="filter-label filter-label-clickable" :class="{ expanded: showPersonality }" @click="showPersonality = !showPersonality">
-            个性筛选（点击展开）
-          </span>
-            
-        </div>
-        <div v-show="showPersonality" class="filter-collapse-content">
-          <div class="personality-groups">
-            <div v-for="group in personalityGroups" :key="group.key"
-              class="personality-group" :aria-label="group.label">
-              <span v-for="f in group.options" :key="f"
-                class="filter-chip" :class="{ active: filterPersonality.includes(f) }"
-                @click="toggleFilter('filterPersonality', f)">{{ f }}</span>
+      <template v-if="!loading">
+        <p v-if="loadState === 'fallback'" class="catalog-notice" role="status">内容服务暂时不可用，当前显示内置角色数据。</p>
+        <search-bar v-model="searchQuery" placeholder="搜索角色..."></search-bar>
+        <div class="filter-bar">
+          <div class="filter-group">
+            <span class="filter-label">武器</span>
+            <span v-for="f in weaponTypes" :key="f"
+              class="filter-chip" :class="{ active: filterWeapon.includes(f) }"
+              @click="toggleFilter('filterWeapon', f)">{{ f }}</span>
+          </div>
+          <div class="filter-group">
+            <span class="filter-label">属性</span>
+            <span v-for="f in elementOptions" :key="f"
+              class="filter-chip" :class="{ active: filterElement.includes(f) }"
+              @click="toggleFilter('filterElement', f)">{{ f }}</span>
+          </div>
+          <div class="filter-group">
+            <span class="filter-label">形态</span>
+            <span v-for="f in formOptions" :key="f"
+              class="filter-chip" :class="{ active: filterForm.includes(f) }"
+              @click="toggleFilter('filterForm', f)">{{ f }}</span>
+          </div>
+          <div class="filter-group">
+            <span class="filter-label">天冥</span>
+            <span v-for="f in lightShadowOptions" :key="f"
+              class="filter-chip" :class="{ active: filterLightShadow.includes(f) }"
+              @click="toggleFilter('filterLightShadow', f)">{{ f }}</span>
+          </div>
+          <div class="filter-group">
+            <span class="filter-label">性别</span>
+            <span v-for="f in genderOptions" :key="f"
+              class="filter-chip" :class="{ active: filterGender.includes(f) }"
+              @click="toggleFilter('filterGender', f)">{{ f }}</span>
+          </div>
+          <div class="filter-group">
+            <span class="filter-label">相遇方式</span>
+            <span v-for="f in encounterTypes" :key="f"
+              class="filter-chip" :class="{ active: filterEncounterType.includes(f) }"
+              @click="toggleFilter('filterEncounterType', f)">{{ f }}</span>
+          </div>
+          <div class="filter-group">
+            <span class="filter-label filter-label-clickable" :class="{ expanded: showPersonality }" @click="showPersonality = !showPersonality">
+              个性筛选（点击展开）
+            </span>
+
+          </div>
+          <div v-show="showPersonality" class="filter-collapse-content">
+            <div class="personality-groups">
+              <div v-for="group in personalityGroups" :key="group.key"
+                class="personality-group" :aria-label="group.label">
+                <span v-for="f in group.options" :key="f"
+                  class="filter-chip" :class="{ active: filterPersonality.includes(f) }"
+                  @click="toggleFilter('filterPersonality', f)">{{ f }}</span>
+              </div>
             </div>
           </div>
         </div>
-      </div>
-      <data-table :columns="columns" :data="filteredData" v-model:sort-key="sortKey" v-model:sort-dir="sortDir" :has-active-filters="hasActiveFilters" @row-click="goToDetail" @clear-filters="clearFilters"></data-table>
+        <data-table paginated :columns="columns" :data="filteredData" v-model:sort-key="sortKey" v-model:sort-dir="sortDir" :has-active-filters="hasActiveFilters" @row-click="goToDetail" @clear-filters="clearFilters"></data-table>
+      </template>
     </main>
   </div>
   <script type="module" src="main.js"></script>

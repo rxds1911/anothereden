@@ -58,6 +58,54 @@ async function mountGuide(props = defaultProps) {
 }
 
 describe('GuideSection', () => {
+  it('shows portraits in the picker, selected slots and guide teams', async () => {
+    const wrapper = await mountGuide({ ...defaultProps, builtinGuides: [{
+      ...builtinGuides[0], team: { front: ['阿尔德'], back: ['菲奈'], partner: ['提特拉'] }
+    }] })
+    await openForm(wrapper)
+    expect(wrapper.findAll('img.guide-avatar-icon')).toHaveLength(3)
+    const slots = wrapper.findAllComponents(SearchableSelect)
+    for (const [index, name] of [[0, '阿尔德'], [6, '提特拉']]) {
+      const slot = slots[index]
+      await slot.find('.ss-control').trigger('click')
+      const option = slot.findAll('.ss-option').find(item => item.text() === name)
+      const path = option.get('img').attributes('src')
+      await option.trigger('click')
+      expect(slot.get('.ss-control img').attributes('src')).toBe(path)
+    }
+    wrapper.unmount()
+  })
+
+  it('excludes selected members across slots and restores them after clearing', async () => {
+    const wrapper = await mountGuide()
+    await openForm(wrapper)
+    await wrapper.setData({ characterOptions: ['阿尔德', '菲奈'], partnerOptions: ['提特拉', '库莫斯'] })
+    const slots = wrapper.findAllComponents(SearchableSelect)
+    for (const [index, others, name] of [[0, [1, 4], '阿尔德'], [5, [0, 4], '菲奈'], [6, [7], '提特拉']]) {
+      await slots[index].vm.pick(name)
+      expect(slots[index].props('options')).toContain(name)
+      for (const other of others) expect(slots[other].props('options')).not.toContain(name)
+      await slots[index].find('.ss-clear').trigger('click')
+      for (const other of others) expect(slots[other].props('options')).toContain(name)
+    }
+    wrapper.unmount()
+  })
+
+  it('rejects duplicate characters and partners on submit', async () => {
+    const wrapper = await mountGuide()
+    await openForm(wrapper)
+    await fillForm(wrapper, { title: '测试', url: 'https://www.bilibili.com/video/BV1GJ411x7y7' })
+    for (const form of [
+      { front: ['阿尔德'], back: ['阿尔德'] },
+      { front: ['阿尔德'], back: [], partner: ['提特拉', '提特拉'] }
+    ]) {
+      await wrapper.setData({ form })
+      await wrapper.find('.guide-submit').trigger('click')
+      expect(wrapper.text()).toContain('角色或搭档不能重复选择')
+    }
+    wrapper.unmount()
+  })
+
   it('uses empty defaults for optional guide collections', async () => {
     const wrapper = mount(GuideSection, { props: { itemId: 'empty' } })
     await flushPromises()

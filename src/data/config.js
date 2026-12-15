@@ -1,12 +1,27 @@
 // 全局可配置项
 // 角色筛选
 export const elementOptions = ['火', '水', '风', '地', '无', '阴', '雷', '晶']
-export const formOptions = ['NS', 'AS', 'ES', 'AC']
+export const formOptions = ['NS', 'AS', 'ES', 'AC', 'AC AS']
 export const lightShadowOptions = ['天', '冥']
+export const partnerStatLabels = {
+  power: '战斗力',
+  attack: '攻击',
+  support: '支援',
+  recovery: '回复',
+  magicAttack: '魔攻',
+  disruption: '妨害',
+  speed: '速度'
+}
+
+export const partnerRarities = ['3星', '4星', '5星']
+export const partnerAttributes = ['攻击', '魔攻', '支援', '妨害', '回复']
+export const catGenders = ['雄性', '雌性', '不明']
+export const catPersonalities = ['胆小鬼', '乖巧', '有洁癖', '爱撒娇', '爱睡懒觉', '顽皮', '贪吃鬼', '悠闲']
 export const genderOptions = ['男性', '女性', '不明']
 export const encounterTypes = ['剧情', '梦见']
 
 // 战斗任务分类
+export const hiddenBossFilterLabel = '仅看隐王'
 export const taskCategories = ['主线第1部', '主线第1.5部', '主线第2部前篇', '主线第2部中篇', '主线第2部后篇转', '主线第2部后篇结', '主线第3部前篇', '主线第3部中篇', '主线第3部后篇', '主线第3部最终篇', '外传', '外典', '群像', '外史', '断章', '邂逅', '开眼', '觉醒', '角色任务', '其他']
 
 // 武器类型（角色页 / 武器页共用）
@@ -70,7 +85,7 @@ export const personalityGroups = [
   {
     key: 'special',
     label: '主角与特殊个性',
-    options: ['主角', '天之指引', '冥之诱惑', '竹马之友', '恋爱烦恼', '大地棱晶']
+    options: ['主角', '天之指引', '冥之诱惑', '竹马之友', '恋爱烦恼', '大地棱晶', '星']
   }
 ]
 

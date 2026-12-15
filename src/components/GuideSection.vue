@@ -1,5 +1,6 @@
 <template>
   <div class="detail-section guide-form-section">
+    <p v-if="showGuideForm && characterFallback" role="status" class="catalog-notice">部分内容服务暂时不可用，相应选项使用内置数据。</p>
     <div class="detail-section-header">
       <span class="icon">🔍</span> 攻略查找
       <button class="guide-header-btn" @click="toggleGuideForm">{{ showGuideForm ? '收起投稿' : '📤 投稿攻略' }}</button>
@@ -42,7 +43,9 @@
             v-for="i in 4"
             :key="'front-' + i"
             v-model="form.front[i - 1]"
-            :options="characterOptions"
+            :avatars="characterAvatars"
+            @avatar-error="characterAvatars.delete($event)"
+            :options="availableOptions(characterOptions, selectedCharacters, form.front[i - 1])"
             :placeholder="'选择角色 ' + i"
           ></searchable-select>
         </div>
@@ -54,7 +57,9 @@
             v-for="i in 2"
             :key="'back-' + i"
             v-model="form.back[i - 1]"
-            :options="characterOptions"
+            :avatars="characterAvatars"
+            @avatar-error="characterAvatars.delete($event)"
+            :options="availableOptions(characterOptions, selectedCharacters, form.back[i - 1])"
             :placeholder="'选择角色 ' + i"
           ></searchable-select>
         </div>
@@ -66,7 +71,9 @@
             v-for="i in 2"
             :key="'partner-' + i"
             v-model="form.partner[i - 1]"
-            :options="partnerOptions"
+            :avatars="partnerAvatars"
+            @avatar-error="partnerAvatars.delete($event)"
+            :options="availableOptions(partnerOptions, selectedPartners, form.partner[i - 1])"
             :placeholder="'选择搭档 ' + i"
           ></searchable-select>
         </div>
@@ -107,21 +114,24 @@
           <span class="guide-team-label">前排</span>
           <template v-for="(name, i) in g.team.front" :key="'front-' + i">
             <span v-if="name" class="guide-avatar">
-              <span class="guide-avatar-icon">{{ name[0] }}</span>
+              <img v-if="characterAvatars.get(name)" class="guide-avatar-icon" :src="characterAvatars.get(name)" alt="" @error="characterAvatars.delete(name)" />
+              <span v-else class="guide-avatar-icon">{{ name[0] }}</span>
               <span class="guide-avatar-name">{{ name }}</span>
             </span>
           </template>
           <span class="guide-team-label">后排</span>
           <template v-for="(name, i) in g.team.back" :key="'back-' + i">
             <span v-if="name" class="guide-avatar">
-              <span class="guide-avatar-icon">{{ name[0] }}</span>
+              <img v-if="characterAvatars.get(name)" class="guide-avatar-icon" :src="characterAvatars.get(name)" alt="" @error="characterAvatars.delete(name)" />
+              <span v-else class="guide-avatar-icon">{{ name[0] }}</span>
               <span class="guide-avatar-name">{{ name }}</span>
             </span>
           </template>
           <span class="guide-team-label">搭档</span>
           <template v-for="(name, i) in g.team.partner" :key="'partner-' + i">
             <span v-if="name" class="guide-avatar">
-              <span class="guide-avatar-icon">{{ name[0] }}</span>
+              <img v-if="partnerAvatars.get(name)" class="guide-avatar-icon" :src="partnerAvatars.get(name)" alt="" @error="partnerAvatars.delete(name)" />
+              <span v-else class="guide-avatar-icon">{{ name[0] }}</span>
               <span class="guide-avatar-name">{{ name }}</span>
             </span>
           </template>
@@ -139,8 +149,8 @@
 <script>
 import SearchableSelect from "./SearchableSelect.vue"
 import { loadUserGuides, saveUserGuides, isValidBilibiliUrl } from "../data/battle-guides.js"
-import { sampleCharacters } from "../data/samples/characters.js"
-import { samplePartners } from "../data/samples/partner.js"
+import { loadCharacterNames } from "../services/catalog-content.js"
+import { loadPartners, partnerAvatar } from "../services/partner-content.js"
 
 export default {
   name: "GuideSection",
@@ -161,14 +171,24 @@ export default {
       titleFetching: false,
       titleHint: "",
       titleHintOk: true,
-      characterOptions: sampleCharacters.map(c => c.name),
-      partnerOptions: samplePartners.map(p => p.name),
+      characterOptions: [],
+      characterAvatars: new Map(),
+      partnerAvatars: new Map(),
+      characterFallback: false,
+      characterController: null,
+      partnerOptions: [],
       form: { title: "", url: "", front: ["", "", "", ""], back: ["", ""], partner: ["", ""], vows: [] },
       formMessage: "",
       formError: false
     }
   },
   computed: {
+    selectedCharacters() {
+      return [...this.form.front, ...this.form.back].filter(Boolean)
+    },
+    selectedPartners() {
+      return this.form.partner.filter(Boolean)
+    },
     filteredGuides() {
       let list = this.guides
       if (this.filterVows.length) {
@@ -185,6 +205,9 @@ export default {
     }
   },
   methods: {
+    availableOptions(options, selected, current) {
+      return options.filter(name => name === current || !selected.includes(name))
+    },
     loadGuides() {
       const rawList = [
         ...(Array.isArray(this.builtinGuides) ? this.builtinGuides : []),
@@ -280,6 +303,12 @@ export default {
         this.formMessage = "请至少选择 1 名前排角色"
         return
       }
+      if (new Set(this.selectedCharacters).size !== this.selectedCharacters.length ||
+          new Set(this.selectedPartners).size !== this.selectedPartners.length) {
+        this.formError = true
+        this.formMessage = "角色或搭档不能重复选择"
+        return
+      }
       const guide = {
         id: 'user-' + Date.now(),
         title: this.form.title.trim(),
@@ -309,8 +338,26 @@ export default {
       this.guides = this.loadGuides()
     }
   },
-  mounted() {
+  beforeUnmount() { this.characterController?.abort() },
+  async mounted() {
     this.guides = this.loadGuides()
+    const controller = new AbortController()
+    this.characterController = controller
+    try {
+      const [result, partners] = await Promise.all([
+        loadCharacterNames({ signal: controller.signal }),
+        loadPartners({ signal: controller.signal })
+      ])
+      if (!controller.signal.aborted) {
+        this.characterOptions = result.names
+        this.characterAvatars = result.avatars
+        this.partnerAvatars = new Map(partners.entries.map(p => [p.name, partnerAvatar(p.slug)]))
+        this.partnerOptions = partners.entries.map(p => p.name)
+        this.characterFallback = result.source === 'fallback' || partners.source === 'fallback'
+      }
+    } catch (error) {
+      if (!controller.signal.aborted) throw error
+    }
   }
 }
 </script>

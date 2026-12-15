@@ -9,6 +9,19 @@ const genericColumns = [
 ]
 
 describe('DataTable', () => {
+  it('only shows arrows and emits clicks for eligible rows', async () => {
+    const data = [{ id: 1, name: '普通战斗', isHiddenBoss: false }, { id: 6, name: '隐王', isHiddenBoss: true }]
+    const wrapper = mount(DataTable, {
+      props: { columns: genericColumns, data, rowClickable: row => row.isHiddenBoss }
+    })
+    const [normal, boss] = wrapper.findAll('.char-card')
+    expect(normal.find('.char-card-arrow').exists()).toBe(false)
+    expect(boss.find('.char-card-arrow').exists()).toBe(true)
+    await normal.trigger('click')
+    await boss.trigger('click')
+    expect(wrapper.emitted('row-click')).toEqual([[data[1]]])
+  })
+
   it('uses safe defaults when mounted without props', () => {
     const wrapper = mount(DataTable, { props: { columns: [] } })
     expect(wrapper.find('.char-list-empty').exists()).toBe(true)

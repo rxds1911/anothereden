@@ -31,6 +31,7 @@
 
       <!-- Quick Links -->
       <h2 class="section-title">板块导航</h2>
+      <p v-if="countFailures.length" class="catalog-notice" role="status">{{ countFailures.join('、') }}数量暂时无法更新，当前显示内置统计。</p>
       <div class="card-grid">
         <a v-for="item in gridNavItems" :key="item.id" :href="item.path" class="home-card">
           <div class="home-card-icon">{{ item.icon }}</div>
@@ -45,20 +46,16 @@
     import AppSidebar from './src/components/AppSidebar.vue'
     import { navItems } from './src/data/nav.js'
     import { sampleEvents } from './src/data/samples/events.js'
-    import { sampleCharacters } from './src/data/samples/characters.js'
-    import { sampleBattles } from './src/data/samples/battle.js'
+    import { catalogCounts } from './src/utils/catalog-counts.js'
     import { sampleWeapons } from './src/data/samples/weapons.js'
     import { sampleArmor } from './src/data/samples/armor.js'
     import { sampleBadges } from './src/data/samples/badges.js'
     import { sampleMaps } from './src/data/samples/maps.js'
     import { sampleGrasta } from './src/data/samples/grasta.js'
     import { sampleBookshelf } from './src/data/samples/bookshelf.js'
-    import { sampleCats } from './src/data/samples/cats.js'
-    import { sampleDiary } from './src/data/samples/diary.js'
     import { samplePersonalWeapons } from './src/data/samples/personal-weapons.js'
     import { sampleReincarnation } from './src/data/samples/reincarnation.js'
     import { sampleDungeons } from './src/data/samples/dungeons.js'
-    import { samplePartners } from './src/data/samples/partner.js'
     import './src/assets/styles/variables.css'
     import './src/assets/styles/reset.css'
     import './src/assets/styles/layout.css'
@@ -67,24 +64,20 @@
     import './src/assets/styles/cards.css'
 
     const countMap = {
-      '角色': sampleCharacters.length,
-      '战斗': sampleBattles.length,
       '武器': sampleWeapons.length,
       '防具': sampleArmor.length,
       '徽章': sampleBadges.length,
       '地图': sampleMaps.length,
       '灵晶': sampleGrasta.length,
       '书架': sampleBookshelf.length,
-      '猫': sampleCats.length,
-      '日记': sampleDiary.length,
       '专武': samplePersonalWeapons.length,
       '回生': sampleReincarnation.length,
       '迷宫': sampleDungeons.length,
-      '搭档': samplePartners.length,
       '活动': sampleEvents.length
     }
 
     const app = createApp({
+      mixins: [catalogCounts],
       data() { return { navItems, sidebarOpen: window.innerWidth > 768, carouselIndex: 0, carouselTimer: null } },
       computed: {
         gridNavItems() { return navItems.filter(i => i.id !== 'index') },
@@ -100,7 +93,7 @@
       beforeUnmount() { clearInterval(this.carouselTimer) },
       methods: {
         toggleSidebar() { this.sidebarOpen = !this.sidebarOpen },
-        getItemCount(name) { return countMap[name] || '待补充' },
+        getItemCount(name) { return this.itemCounts[name] ?? countMap[name] ?? '待补充' },
         carouselStart() { this.carouselTimer = setInterval(() => { this.carouselIndex = (this.carouselIndex + 1) % this.recentCarousel.length }, 4000) },
         carouselPause() { clearInterval(this.carouselTimer) },
         carouselResume() { this.carouselStart() },

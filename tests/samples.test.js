@@ -18,7 +18,7 @@ import {
   genderOptions,
   encounterTypes
 } from '../src/data/config.js'
-import { sampleCharacters } from '../src/data/samples/characters.js'
+import { tierCharacters, legacyCharacters } from '../src/data/samples/characters.js'
 import { sampleBattles } from '../src/data/samples/battle.js'
 import { sampleWeapons } from '../src/data/samples/weapons.js'
 import { sampleArmor } from '../src/data/samples/armor.js'
@@ -36,7 +36,7 @@ import { samplePersonalWeapons } from '../src/data/samples/personal-weapons.js'
 import { sampleReincarnation } from '../src/data/samples/reincarnation.js'
 
 const projectRoot = process.cwd()
-const characterNames = new Set(sampleCharacters.map((c) => c.name))
+const characterNames = new Set(tierCharacters.map((c) => c.name))
 
 function expectUniqueIds(list) {
   expect(new Set(list.map((x) => x.id)).size, 'ids are unique').toBe(list.length)
@@ -59,7 +59,7 @@ function expectFileExists(urlPath) {
 describe('sample data lists', () => {
   it('every sample list is a non-empty array', () => {
     const lists = [
-      sampleCharacters, sampleBattles, sampleWeapons, sampleArmor, sampleBadges,
+      tierCharacters, sampleBattles, sampleWeapons, sampleArmor, sampleBadges,
       sampleCats, sampleEvents, sampleBookshelf, sampleDiary, sampleMaps,
       sampleDungeons, sampleGrasta, samplePartners, samplePersonalWeapons,
       sampleReincarnation
@@ -71,17 +71,17 @@ describe('sample data lists', () => {
   })
 
   it('characters have unique ids and consistent enum fields', () => {
-    expectUniqueIds(sampleCharacters)
-    expectRequiredStrings(sampleCharacters, ['name', 'element', 'weapon', 'title', 'form', 'lightShadow'])
-    for (const c of sampleCharacters) {
-      expect(elementOptions).toContain(c.element)
+    expectUniqueIds(tierCharacters)
+    expectRequiredStrings(tierCharacters, ['name', 'element', 'weapon', 'slug', 'form', 'lightShadow'])
+    for (const c of tierCharacters) {
+      for (const element of c.elements) expect(elementOptions).toContain(element)
       expect(weaponTypes).toContain(c.weapon)
       expect(formOptions).toContain(c.form)
       expect(lightShadowOptions).toContain(c.lightShadow)
-      expect(genderOptions).toContain(c.gender)
+      if (c.gender !== null) expect(genderOptions).toContain(c.gender)
       expect(encounterTypes).toContain(c.encounterType)
       expect(Array.isArray(c.personality)).toBe(true)
-      expect(c.personality.length).toBeGreaterThan(0)
+      if (c.slug !== 'uquaji') expect(c.personality.length).toBeGreaterThan(0)
       expect(c.personality.every((p) => typeof p === 'string' && p.trim() !== '')).toBe(true)
     }
   })
@@ -93,26 +93,26 @@ describe('sample data lists', () => {
         '巴路奥其', '普贤一刀流', '协奏联技', '阿卡迪亚', '魔剑'
       ],
       qian: ['东方', '普贤一刀流', '巳之国'],
-      aimi: ['铁匠铺', '料理', '灵媒体质', '复仇者'],
-      lika: ['喜欢猫咪', '采矿', 'KMS公司', '机械'],
-      saiwen: ['眼镜', 'IDA学园', '精灵对话', '失落实验室']
+      amy: ['铁匠铺', '料理', '灵媒体质', '复仇者'],
+      riica: ['喜欢猫咪', '采矿', 'KMS公司', '机械'],
+      sevyn: ['眼镜', 'IDA学园', '精灵对话', '失落实验室']
     }
 
     for (const [id, personalities] of Object.entries(expected)) {
-      const character = sampleCharacters.find((item) => item.id === id)
+      const character = tierCharacters.find((item) => item.id === id)
       expect(character, `${id} exists`).toBeTruthy()
       expect(character.personality, `${id} personality`).toEqual(personalities)
     }
   })
 
   it('characters define well-formed skills and star guide abilities', () => {
-    for (const c of sampleCharacters) {
+    for (const c of [...tierCharacters, ...legacyCharacters]) {
       expect(Array.isArray(c.skills)).toBe(true)
       for (const skill of c.skills) {
         expectRequiredStrings([skill], ['name', 'type', 'desc', 'skillType', 'level'])
         expect(typeof skill.cost).toBe('number')
       }
-      if (c.starGuide === '已开放') {
+      if (c.starGuideAbilities?.awaken?.length) {
         expect(c.starGuideAbilities).toBeTruthy()
         expect(Array.isArray(c.starGuideAbilities.tenmei)).toBe(true)
         expect(c.starGuideAbilities.tenmei.length).toBeGreaterThan(0)
@@ -133,8 +133,13 @@ describe('sample data lists', () => {
     }
   })
 
+  it('retains detailed awakening guides for existing entries', () => {
+    const guides = [...tierCharacters, ...legacyCharacters].filter(c => c.starGuideAbilities?.awaken?.length)
+    expect(guides.map(c => c.id).sort()).toEqual(['alde', 'lika', 'saiwen'])
+  })
+
   it('characters with artwork point at existing image files', () => {
-    const withArt = sampleCharacters.filter((c) => c.art)
+    const withArt = tierCharacters.filter((c) => c.art)
     expect(withArt.length).toBeGreaterThan(0)
     for (const c of withArt) {
       expect(Object.keys(c.art).length).toBeGreaterThan(0)
@@ -180,23 +185,24 @@ describe('sample data lists', () => {
 
   it('battles have unique ids and valid task categories', () => {
     expectUniqueIds(sampleBattles)
-    expectRequiredStrings(sampleBattles, ['name', 'level', 'location', 'reward', 'taskCategory'])
+    expectRequiredStrings(sampleBattles, ['slug', 'name', 'taskCategory'])
     for (const b of sampleBattles) {
       expect(taskCategories).toContain(b.taskCategory)
       expect(typeof b.isHiddenBoss).toBe('boolean')
-      if (b.isHiddenBoss) {
-        expect(typeof b.hp).toBe('string')
-        expect(Array.isArray(b.skills)).toBe(true)
-        expect(b.skills.length).toBeGreaterThan(0)
-        expect(typeof b.strategy).toBe('string')
-        expect(Array.isArray(b.detailedRewards)).toBe(true)
-      }
+      expect(b.isHiddenBoss).toBe(Boolean(b.reward && b.reward !== '无'))
+      expect(b.sourceFiles.length).toBeGreaterThan(0)
     }
   })
 
   it('cats have unique ids and non-empty fields', () => {
     expectUniqueIds(sampleCats)
-    expectRequiredStrings(sampleCats, ['name', 'home', 'condition', 'gender', 'personality'])
+    expect(sampleCats).toHaveLength(203)
+    expectRequiredStrings(sampleCats, ['name', 'home', 'gender', 'personality', 'sourceFile'])
+    expect(new Set(sampleCats.map(cat => cat.sourceFile)).size).toBe(203)
+    for (const [index, cat] of sampleCats.entries()) {
+      expect(cat.id).toBe(index + 1)
+      expectFileExists('/cats/cats-' + Math.floor(index / 35) + '.png')
+    }
   })
 
   it('events have unique ids, valid types and existing screenshots', () => {
@@ -263,7 +269,9 @@ describe('sample data lists', () => {
 
   it('partners have unique ids and rarities in 3-5 star range', () => {
     expectUniqueIds(samplePartners)
-    expectRequiredStrings(samplePartners, ['name', 'rarity', 'source'])
+    expectRequiredStrings(samplePartners, ['name', 'rarity', 'slug'])
+    expect(samplePartners).toHaveLength(24)
+    expect(samplePartners.every(p => p.source === null)).toBe(true)
     for (const p of samplePartners) expect(p.rarity).toMatch(/^[3-5]星$/)
   })
 

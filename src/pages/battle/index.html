@@ -19,8 +19,13 @@
           <p class="char-page-count">共 <strong>{{ filteredData.length }}</strong> 个战斗</p>
         </div>
       </div>
-      <search-bar v-model="searchQuery" placeholder="搜索战斗..." :filters="filterOptions" v-model:filter-value="filterValue"></search-bar>
+      <search-bar v-model="searchQuery" placeholder="搜索战斗..."></search-bar>
       <div class="filter-bar">
+        <div class="filter-group">
+          <span class="filter-label">战斗类型</span>
+          <button type="button" class="filter-chip" :class="{ active: onlyHiddenBosses }"
+            :aria-pressed="onlyHiddenBosses" @click="onlyHiddenBosses = !onlyHiddenBosses">{{ hiddenBossFilterLabel }}</button>
+        </div>
         <div class="filter-group">
           <span class="filter-label">任务分类</span>
           <span v-for="c in taskCategories" :key="c"
@@ -28,53 +33,19 @@
             @click="filterCategory = filterCategory === c ? '' : c">{{ c }}</span>
         </div>
       </div>
-      <data-table :columns="columns" :data="filteredData" @row-click="goToDetail"></data-table>
+      <p v-if="loadState === 'fallback'" role="status" class="catalog-notice">战斗服务暂时不可用，正在显示内置数据。</p>
+      <p v-if="loading" role="status">正在加载战斗…</p>
+      <data-table v-else ref="list" :columns="columns" :data="paginatedData" two-column-detail :row-clickable="row => row.isHiddenBoss === true" @row-click="goToDetail">
+        <template #avatar="{ row }">
+          <img v-if="battleAvatar(row)" class="char-card-avatar" :src="battleAvatar(row)" loading="lazy" alt="" />
+          <div v-else class="char-card-avatar" style="font-size: 1.2rem">#{{ row.id }}</div>
+        </template>
+      </data-table>
+      <pagination-bar :current-page="currentPage" :total-pages="totalPages"
+        :total-items="filteredData.length" :page-size="pageSize" @update:current-page="changePage"></pagination-bar>
     </main>
   </div>
-  <script type="module">
-    import { createApp } from "vue"
-    import AppSidebar from "../../components/AppSidebar.vue"
-    import SearchBar from "../../components/SearchBar.vue"
-    import DataTable from "../../components/DataTable.vue"
-    import { taskCategories } from '../../data/config.js'
-    import { sampleBattles } from '../../data/samples/battle.js'
-    import { filterRows } from '../../utils/filter.js'
-    import "../../assets/styles/variables.css"
-    import "../../assets/styles/reset.css"
-    import "../../assets/styles/layout.css"
-    import "../../assets/styles/sidebar.css"
-    import "../../assets/styles/table.css"
-
-
-    const columns = [{ label: '编号', key: 'id', sortable: false }, { label: '名称', key: 'name', sortable: false }, { label: '开始条件', key: 'startCondition', sortable: false }, { label: '出现地域', key: 'location', sortable: false }, { label: '报酬', key: 'reward', sortable: false }]
-
-    const app = createApp({
-      data() {
-        return { searchQuery: "", filterValue: "", filterCategory: "", columns, filterOptions: [], taskCategories, sidebarOpen: window.innerWidth > 768 }
-      },
-      computed: {
-        allData() { return sampleBattles },
-        filteredData() {
-          return filterRows(this.allData, {
-            filters: [
-              { field: 'taskCategory', values: this.filterCategory ? [this.filterCategory] : [] },
-              { fields: ['element', 'type'], values: this.filterValue ? [this.filterValue] : [] }
-            ],
-            searchFields: ['id', 'name', 'startCondition', 'location', 'reward', 'note', 'taskCategory'],
-            query: this.searchQuery
-          })
-        }
-      },
-      methods: {
-        toggleSidebar() { this.sidebarOpen = !this.sidebarOpen },
-        goToDetail(row) { window.location.href = "../battle-detail/index.html?id=" + row.id }
-      }
-    })
-    app.component("app-sidebar", AppSidebar)
-    app.component("search-bar", SearchBar)
-    app.component("data-table", DataTable)
-app.mount("#app")
-  </script>
+  <script type="module" src="./main.js"></script>
 </body>
 </html>
 

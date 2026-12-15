@@ -13,6 +13,7 @@
       <app-sidebar current-page="partner"></app-sidebar>
     </aside>
     <main class="main-content" v-if="detail">
+      <p v-if="loadState === 'fallback'" class="catalog-notice" role="status">内容服务暂时不可用，当前显示内置搭档详情。</p>
       <a class="back-link" href="../partner/index.html">← 返回搭档列表</a>
       <div class="char-page-header">
         <div>
@@ -21,7 +22,7 @@
         </div>
       </div>
 
-      <!-- 稀有度 / 属性 / 入手方法 -->
+      <!-- Partner information and stats -->
       <div class="detail-section">
         <div class="detail-section-header"><span class="icon">📋</span> 基本信息</div>
         <div class="behavior-table-wrap">
@@ -37,7 +38,11 @@
               </tr>
               <tr>
                 <td class="info-label">入手方法</td>
-                <td class="info-value info-link">{{ detail.source }}</td>
+                <td class="info-value info-link">{{ detail.source || '暂未收录' }}</td>
+              </tr>
+              <tr v-for="(label, key) in partnerStatLabels" :key="key">
+                <td class="info-label">{{ label }}</td>
+                <td class="info-value">{{ detail[key] ?? '暂未收录' }}</td>
               </tr>
             </tbody>
           </table>
@@ -59,7 +64,7 @@
               <tr v-for="s in detail.autoSkills" :key="s.name">
                 <td class="skill-name">{{ s.name }}</td>
                 <td class="skill-detail">
-                  <div class="skill-effect-line"><span class="skill-label">【充能积蓄】</span>{{ s.charge }}</div>
+                  <div class="skill-effect-line"><span class="skill-label">【充能积蓄】</span>{{ s.charge ?? '—' }}</div>
                   <div class="skill-effect-line">{{ s.desc }}</div>
                   <div v-if="s.bonus" class="skill-effect-line skill-bonus">{{ s.bonus }}</div>
                   <div v-if="s.note" class="skill-effect-line skill-note">（{{ s.note }}）</div>
@@ -82,14 +87,15 @@
               </tr>
             </thead>
             <tbody>
+              <tr v-if="!detail.chargeSkills.length"><td colspan="2">暂无充能技能</td></tr>
               <tr v-for="s in detail.chargeSkills" :key="s.name">
                 <td class="skill-name">{{ s.name }}</td>
                 <td class="skill-detail">
-                  <div class="skill-effect-line"><span class="skill-label">【充能消耗】</span>{{ s.charge }}</div>
+                  <div class="skill-effect-line"><span class="skill-label">【充能消耗】</span>{{ s.charge ?? '—' }}</div>
                   <div class="skill-effect-line">{{ s.desc }}</div>
-                  <div class="skill-effect-divider"></div>
-                  <div class="skill-effect-line"><span class="skill-label">【{{ s.condition }}】</span></div>
-                  <div class="skill-effect-line">{{ s.condDesc }}</div>
+                  <div v-if="s.condition" class="skill-effect-divider"></div>
+                  <div v-if="s.condition" class="skill-effect-line"><span class="skill-label">【{{ s.condition }}】</span></div>
+                  <div v-if="s.condDesc" class="skill-effect-line">{{ s.condDesc }}</div>
                 </td>
               </tr>
             </tbody>
@@ -108,6 +114,7 @@
                 <th>对象/条件/效果</th>
               </tr>
             </thead>
+            <tbody v-if="!detail.auras.length"><tr><td colspan="2">暂无光环</td></tr></tbody>
             <tbody v-for="a in detail.auras" :key="a.name">
               <tr>
                 <td :rowspan="3" class="aura-name">{{ a.name }}</td>
@@ -124,28 +131,11 @@
         </div>
       </div>
     </main>
+    <main class="main-content" v-else>
+      <p role="status">{{ loading ? '正在加载搭档详情…' : '未找到该搭档' }}</p>
+      <a v-if="!loading" class="back-link" href="../partner/index.html">← 返回搭档列表</a>
+    </main>
   </div>
-  <script type="module">
-    import { createApp } from "vue"
-    import AppSidebar from "../../components/AppSidebar.vue"
-    import { partnerDetails } from "../../data/samples/partner-details.js"
-    import "../../assets/styles/variables.css"
-    import "../../assets/styles/reset.css"
-    import "../../assets/styles/layout.css"
-    import "../../assets/styles/sidebar.css"
-    import "../../assets/styles/table.css"
-    import "../../assets/styles/detail.css"
-
-    const params = new URLSearchParams(window.location.search)
-    const partnerId = params.get('id')
-    const detail = partnerDetails.find(r => String(r.id) === partnerId) || null
-
-    const app = createApp({
-      data() { return { detail, sidebarOpen: window.innerWidth > 768 } },
-      methods: { toggleSidebar() { this.sidebarOpen = !this.sidebarOpen } }
-    })
-    app.component("app-sidebar", AppSidebar)
-    app.mount("#app")
-  </script>
+  <script type="module" src="./main.js"></script>
 </body>
 </html>

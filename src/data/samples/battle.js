@@ -1,5 +1,17 @@
+import records from './battles.json' with { type: 'json' }
+
+export function hasBattleReward(value) {
+  const reward = value?.trim()
+  return Boolean(reward && reward !== '无')
+}
+
+export const sampleBattles = records.map(record => ({
+  ...record, isHiddenBoss: hasBattleReward(record.reward)
+}))
+
+// Numeric URLs and existing guide submissions belong to the original demo battles.
 ﻿
-export const sampleBattles = [
+export const legacyBattles = [
   {
     "id": 1,
     "name": "魔兽城BOSS",

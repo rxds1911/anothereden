@@ -40,6 +40,18 @@ export function bilibiliTitleProxy(fetchImpl = globalThis.fetch) {
 
 export default defineConfig({
   plugins: [vue(), bilibiliTitleProxy()],
+  build: {
+    rollupOptions: {
+      input: [
+        "index.html",
+        "src/pages/characters/index.html",
+        "src/pages/cats/index.html",
+        "src/pages/partner/index.html",
+        "src/pages/partner-detail/index.html",
+        "src/pages/character-detail/index.html",
+      ],
+    },
+  },
   resolve: {
     alias: {
       vue: "vue/dist/vue.esm-bundler.js",

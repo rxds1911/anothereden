@@ -55,10 +55,10 @@ describe('config option lists', () => {
 
   it('keeps the expected core values', () => {
     expect(elementOptions).toEqual(['火', '水', '风', '地', '无', '阴', '雷', '晶'])
-    expect(formOptions).toEqual(['NS', 'AS', 'ES', 'AC'])
+    expect(formOptions).toEqual(['NS', 'AS', 'ES', 'AC', 'AC AS'])
     expect(lightShadowOptions).toEqual(['天', '冥'])
     expect(genderOptions).toEqual(['男性', '女性', '不明'])
-    expect(personalityOptions).toHaveLength(95)
+    expect(personalityOptions).toHaveLength(96)
     expect(personalityOptions[0]).toBe('东方')
     expect(personalityOptions).toContain('主角')
     expect(personalityOptions).not.toContain('剑')
@@ -103,7 +103,7 @@ describe('config option lists', () => {
     expect(activities.options[ffIndex + 1]).toBe('宿命')
   })
 
-  it('groups all 95 personalities without duplicates', () => {
+  it('groups all 96 personalities without duplicates', () => {
     expect(personalityGroups).toHaveLength(8)
     for (const group of personalityGroups) {
       expect(group.key).not.toBe('')
@@ -113,7 +113,7 @@ describe('config option lists', () => {
 
     const flattened = personalityGroups.flatMap((group) => group.options)
     expect(flattened).toEqual(personalityOptions)
-    expect(flattened).toHaveLength(95)
-    expect(new Set(flattened).size).toBe(95)
+    expect(flattened).toHaveLength(96)
+    expect(new Set(flattened).size).toBe(96)
   })
 })

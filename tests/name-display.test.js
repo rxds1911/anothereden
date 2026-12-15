@@ -17,6 +17,17 @@ import {
 
 const aldo = { id: 'alde', name: '阿尔德' }
 
+it('shows the current Ashtear name and keeps the former translation searchable', () => {
+  expect(findCharacterGlossaryEntry('アシュティア').cnName).toBe('阿苏提雅')
+  expect(resolveCharacterName({ name: '艾舒缇雅' }, 'cnName')).toBe('阿苏提雅')
+  expect(characterSearchText({ name: '阿苏提雅' })).toContain('艾舒缇雅')
+})
+
+it('uses the Chinese server name for Cerius without glossary notes', () => {
+  expect(findCharacterGlossaryEntry('セリエス').cnName).toBe('塞利艾斯')
+  expect(characterSearchText({ name: '塞利艾斯' })).not.toContain('※以上都星导')
+})
+
 beforeEach(() => {
   vi.stubGlobal('localStorage', createStorage())
   localStorage.clear()

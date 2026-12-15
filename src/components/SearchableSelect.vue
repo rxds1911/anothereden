@@ -1,6 +1,7 @@
 <template>
   <div class="ss-select" ref="root">
     <div class="ss-control" :class="{ open }" @click="toggle">
+      <img v-if="avatars.get(modelValue)" class="ss-avatar" :src="avatars.get(modelValue)" alt="" @error="$emit('avatar-error', modelValue)" />
       <span class="ss-value" :class="{ placeholder: !modelValue }">{{ modelValue || placeholder }}</span>
       <span v-if="modelValue" class="ss-clear" @click.stop="clear">✕</span>
       <span class="ss-arrow">▾</span>
@@ -23,7 +24,10 @@
           :class="{ active: opt === modelValue, hover: i === hoverIndex }"
           @mousedown.prevent
           @click="pick(opt)"
-        >{{ opt }}</div>
+        >
+          <img v-if="avatars.get(opt)" class="ss-avatar" :src="avatars.get(opt)" alt="" loading="lazy" @error="$emit('avatar-error', opt)" />
+          {{ opt }}
+        </div>
         <div v-if="!filteredOptions.length" class="ss-empty">无匹配选项</div>
       </div>
     </div>
@@ -35,10 +39,11 @@ export default {
   name: "SearchableSelect",
   props: {
     modelValue: { type: String, default: "" },
+    avatars: { type: Map, default: () => new Map() },
     options: { type: Array, default: () => [] },
     placeholder: { type: String, default: "请选择" }
   },
-  emits: ["update:modelValue"],
+  emits: ["update:modelValue", "avatar-error"],
   data() {
     return { open: false, query: "", hoverIndex: -1 }
   },
@@ -170,7 +175,17 @@ export default {
   overflow-y: auto;
   padding: 4px;
 }
+.ss-avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex: none;
+}
 .ss-option {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   padding: 8px 10px;
   border-radius: 8px;
   font-size: .82rem;
